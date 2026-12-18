@@ -1,0 +1,97 @@
+{
+  "data": {
+    "categories": [
+      {
+        "models": [
+          {
+            "model_name": "sn-pro",
+            "description": "SenseNova Pro",
+            "visible": true,
+            "params": {
+              "context_window": 200000,
+              "raccoon_thinking": {
+                "managed": true,
+                "supported": true,
+                "can_disable": true,
+                "display_levels": [
+                  {
+                    "value": "level_1",
+                    "label": "轻"
+                  },
+                  {
+                    "value": "level_3",
+                    "label": "中"
+                  },
+                  {
+                    "value": "level_5",
+                    "label": "深"
+                  }
+                ],
+                "default_level": "off"
+              }
+            }
+          },
+          {
+            "model_name": "sn-hidden",
+            "description": "Hidden",
+            "visible": false,
+            "params": {
+              "context_window": 128000
+            }
+          }
+        ]
+      },
+      {
+        "models": [
+          {
+            "model_name": "sn-flash",
+            "name": "Flash",
+            "params": {
+              "context_window": 128000,
+              "raccoon_thinking": {
+                "managed": true,
+                "supported": true,
+                "can_disable": false,
+                "display_levels": [
+                  {
+                    "value": "level_1",
+                    "label": "轻"
+                  },
+                  {
+                    "value": "level_3",
+                    "label": "中"
+                  },
+                  {
+                    "value": "level_5",
+                    "label": "深"
+                  }
+                ],
+                "default_level": "level_1"
+              }
+            }
+          },
+          {
+            "model_name": "sn-plain",
+            "params": {
+              "raccoon_thinking": {
+                "supported": true,
+                "can_disable": true,
+                "display_levels": [
+                  {
+                    "value": "level_2",
+                    "label": "x"
+                  }
+                ],
+                "default_level": "off"
+              }
+            }
+          },
+          {
+            "model_name": "sn-pro",
+            "description": "again"
+          }
+        ]
+      }
+    ]
+  }
+}

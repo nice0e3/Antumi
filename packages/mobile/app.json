@@ -1,0 +1,89 @@
+{
+  "expo": {
+    "name": "Antumi",
+    "slug": "antumi",
+    "scheme": "antumi",
+    "version": "0.2.3",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "app.antumi.mobile",
+      "versionCode": 21,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "ios": {
+      "bundleIdentifier": "app.antumi.mobile",
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleLocalizations": ["en", "zh-Hans"],
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSLocalNetworkUsageDescription": "Antumi connects to the computer you paired on your local network.",
+        "NSCameraUsageDescription": "Antumi scans the pairing code your computer shows.",
+        "NSFaceIDUsageDescription": "Antumi can ask for Face ID when it opens.",
+        "NSPhotoLibraryAddUsageDescription": "Antumi saves the pictures you choose to your photos."
+      }
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "buildArchs": ["arm64-v8a", "armeabi-v7a"]
+          }
+        }
+      ],
+      "./plugins/abi-splits",
+      "./plugins/release-signing",
+      "./plugins/conversation-notice-intent",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Antumi scans the pairing code your computer shows.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Antumi can ask for Face ID when it opens."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Antumi sends the photos you pick to a conversation.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
+  }
+}

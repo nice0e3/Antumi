@@ -1,0 +1,24 @@
+{
+  "name": "@antumi/harmony",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "version": "0.3.0",
+  "description": "The phone app on HarmonyOS NEXT. Built with hvigor (see docs/MOBILE.md, 鸿蒙原生版); this package.json only gives the Node tests, typecheck and release script their dependencies.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "collect:hap": "node scripts/collect-hap.mjs"
+  },
+  "devDependencies": {
+    "@antumi/protocol": "workspace:*",
+    "@noble/ciphers": "catalog:",
+    "@noble/curves": "catalog:",
+    "@noble/hashes": "catalog:",
+    "@types/node": "catalog:",
+    "@types/ws": "catalog:",
+    "marked": "18.2.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "ws": "catalog:"
+  }
+}

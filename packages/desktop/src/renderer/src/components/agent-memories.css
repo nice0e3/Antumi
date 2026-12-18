@@ -1,0 +1,48 @@
+.agent-memories { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.agent-memories-heading { display: flex; align-items: flex-start; gap: 16px; }
+.agent-memories-heading > div { flex: 1; min-width: 0; }
+.agent-memories-heading > .switch { flex-shrink: 0; margin-top: 2px; }
+.agent-memories > .profile-editor-note { margin: 0; }
+.agent-memories-review { display: flex; align-items: flex-start; gap: 16px; }
+.agent-memories-review > div { flex: 1; min-width: 0; }
+.agent-memories-review h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.agent-memories-review p { margin: 4px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.agent-memories-review > .switch { flex-shrink: 0; margin-top: 2px; }
+.agent-memories-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.agent-memories-actions .button svg { width: 14px; height: 14px; }
+.agent-memories-empty { margin: 0; padding: 32px 16px; color: var(--text-muted); font-size: 12px; line-height: 1.7; text-align: center; }
+.agent-memories-failed { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.agent-memories-failed > p { margin: 0; }
+.agent-memory-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.agent-memory-group > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.agent-memory-group h4 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+/* Waiting on the user, as a conversation with a question is: said in words, tinted to be found. */
+.agent-memory-group[data-pending] h4 { color: var(--warning); }
+.agent-memory-group[data-pending] > header { justify-content: flex-start; gap: 8px; }
+.agent-memory-group-meta { flex-shrink: 0; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.agent-memory-group-meta[data-near] { color: var(--warning); }
+.agent-memory-group > ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.agent-memory { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.agent-memory-body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.agent-memory-text { margin: 0; border-radius: var(--radius-xs); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+/* Where the keyboard is once the entry before it is deleted. */
+.agent-memory-text:focus { outline: none; }
+.agent-memory-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.agent-memory-replaces { margin: 0; overflow: hidden; color: var(--text-muted); font-size: 12px; line-height: 1.6; text-overflow: ellipsis; white-space: nowrap; }
+.agent-memory-quote { margin: 0; overflow: hidden; color: var(--text-muted); font-size: 12px; line-height: 1.6; text-overflow: ellipsis; white-space: nowrap; }
+.agent-memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; color: var(--text-3); font-size: 12px; }
+.agent-memory-meta .link-button { margin-left: 0; }
+.agent-memory-meta .link-button:disabled { color: inherit; cursor: default; text-decoration: none; }
+.agent-memory-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.agent-memory-actions .button { height: 28px; font-size: 12px; }
+.agent-memory-actions .tool-button { width: 28px; height: 28px; }
+.agent-memory-actions .tool-button svg { width: 16px; height: 16px; }
+.agent-memory-actions .tool-button:disabled { opacity: 0.5; cursor: default; }
+.agent-memory-form { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+/* As tall as its words, so an entry being rewritten is all in view. */
+.agent-memory-form textarea { min-height: 64px; max-height: 240px; field-sizing: content; resize: vertical; font-size: 14px; line-height: 1.6; }
+.agent-memory-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agent-memory-length { margin-left: auto; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.agent-memory-length[data-over] { color: var(--danger); }
+.agent-memory-problem { margin: 0; color: var(--danger); font-size: 12px; line-height: 1.6; }
+.agent-memory-held { margin: 0; color: var(--warning); font-size: 12px; line-height: 1.6; }

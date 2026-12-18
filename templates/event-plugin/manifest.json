@@ -1,0 +1,69 @@
+{
+  "id": "example.review-notify",
+  "version": "0.1.0",
+  "name": "评审提醒",
+  "description": "任务进入评审时，向你填写的 webhook 发一条消息。",
+  "translations": {
+    "en": {
+      "name": "Review notice",
+      "description": "Posts a message to your webhook when a task moves to review."
+    }
+  },
+  "engines": {
+    "antumi": ">=0.23.3-beta.3 <1.0.0"
+  },
+  "contributes": {
+    "settings": [
+      {
+        "key": "webhookUrl",
+        "type": "secret",
+        "label": "Webhook 地址",
+        "translations": { "en": { "label": "Webhook URL" } },
+        "hint": "消息以 JSON {\"text\": \"…\"} 发到这个 https 地址。地址里常带密钥，所以只保存、不回显。",
+        "required": true
+      },
+      {
+        "key": "alsoDone",
+        "type": "boolean",
+        "label": "任务完成时也通知",
+        "translations": { "en": { "label": "Also notify when a task is done" } },
+        "required": false,
+        "default": false
+      }
+    ],
+    "events": ["task.statusChanged"],
+    "commands": [
+      {
+        "id": "sendTest",
+        "title": "发送测试消息",
+        "translations": { "en": { "title": "Send a test message" } }
+      },
+      {
+        "id": "notifyTask",
+        "title": "通知这个任务",
+        "translations": { "en": { "title": "Notify about this task" } }
+      }
+    ],
+    "menus": {
+      "task": ["notifyTask"]
+    }
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "access": {
+    "antumi": [
+      {
+        "scope": "tasks:read",
+        "why": "读取任务标题，写进消息",
+        "translations": { "en": { "why": "Reads task titles for the message" } }
+      }
+    ],
+    "network": [],
+    "files": [],
+    "processes": [],
+    "networkFromSettings": true
+  },
+  "env": []
+}

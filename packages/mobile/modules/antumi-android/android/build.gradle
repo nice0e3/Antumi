@@ -1,0 +1,17 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.antumi.android'
+version = '1.0.0'
+
+android {
+  namespace 'app.antumi.android'
+}
+
+dependencies {
+  implementation project(':antumi-push')
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.robolectric:robolectric:4.16.1'
+}

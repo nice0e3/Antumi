@@ -1,0 +1,21 @@
+/* Tasks a conversation handed out that came back, above its composer: one quiet card each. */
+.task-reviews { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.task-review { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-2); border-radius: var(--radius-lg); background: var(--surface); font-size: var(--chat-font-small); }
+.task-review-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-muted); }
+.task-review-who { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.task-review-who .agent-mark, .task-review-who .agent-avatar { width: 14px; height: 14px; }
+.task-review-title { margin: 0; font-size: var(--chat-font-size); font-weight: 500; overflow-wrap: anywhere; }
+.task-review-summary { margin: 0; color: var(--text-muted); line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-review-reply { display: flex; flex-direction: column; gap: 8px; }
+.task-review-reply textarea { resize: vertical; }
+.task-review-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.task-reviews-more { display: flex; flex-direction: column; gap: 4px; font-size: var(--chat-font-small); }
+.task-reviews-toggle { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
+.task-reviews-toggle svg { width: 12px; height: 12px; transition: transform 120ms ease; }
+.task-reviews-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.task-reviews-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; max-height: 120px; overflow-y: auto; }
+.task-reviews-pick { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.task-reviews-pick:hover { background: var(--surface-muted); }
+.task-reviews-pick .agent-mark, .task-reviews-pick .agent-avatar { flex: none; width: 14px; height: 14px; }
+.task-reviews-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

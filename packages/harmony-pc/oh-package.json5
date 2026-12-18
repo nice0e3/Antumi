@@ -1,0 +1,11 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "antumi-harmony-pc",
+  "version": "0.1.0",
+  "description": "Antumi PC app for HarmonyOS 2in1",
+  "main": "",
+  "author": "",
+  "license": "AGPL-3.0-only",
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760" font-family="-apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/>
+    </marker>
+    <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+    <style>
+      .lane { fill: #f6f7f9; stroke: #e2e5ea; }
+      .laneT { font-size: 15px; font-weight: 700; fill: #374151; }
+      .box { fill: #ffffff; stroke: #c9ced6; stroke-width: 1.2; }
+      .key { fill: #ecfeff; stroke: #2dbec2; stroke-width: 1.6; }
+      .hw { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.4; }
+      .t { font-size: 14px; font-weight: 600; fill: #111827; }
+      .s { font-size: 12px; fill: #4b5563; }
+      .line { stroke: #5b6472; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .warn { stroke: #c2410c; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrW); }
+      .wt { font-size: 12px; fill: #c2410c; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="760" fill="#ffffff"/>
+  <text x="40" y="44" font-size="22" font-weight="700" fill="#111827">Antumi 鸿蒙版：怎么下载、怎么签名安装</text>
+  <text x="40" y="70" class="s">鸿蒙手机只装「给这部手机签过名」的包。我们发的是未签名的 HAP，每个用户用自己的华为账号签名后装到自己手机上。</text>
+
+  <!-- Lanes -->
+  <rect class="lane" x="30" y="92" width="1060" height="150" rx="12"/>
+  <text class="laneT" x="48" y="118">① 维护者发布（每个版本一次）</text>
+  <rect class="lane" x="30" y="258" width="1060" height="330" rx="12"/>
+  <text class="laneT" x="48" y="284">② 用户安装（每个用户、每部手机）</text>
+  <rect class="lane" x="30" y="604" width="1060" height="130" rx="12"/>
+  <text class="laneT" x="48" y="630">③ 之后</text>
+
+  <!-- Lane 1 -->
+  <rect class="box" x="60" y="134" width="230" height="86" rx="10"/>
+  <text class="t" x="76" y="162">从 tag 上的代码打包</text>
+  <text class="s" x="76" y="184">官方命令行工具 + hvigor</text>
+  <text class="s" x="76" y="204">不带任何人的推送登记</text>
+
+  <rect class="box" x="350" y="134" width="250" height="86" rx="10"/>
+  <text class="t" x="366" y="162">未签名 HAP</text>
+  <text class="s" x="366" y="184">Antumi-X.Y.Z-harmony-unsigned.hap</text>
+  <text class="s" x="366" y="204">+ SHA256SUMS-harmony</text>
+
+  <rect class="key" x="660" y="134" width="400" height="86" rx="10"/>
+  <text class="t" x="676" y="162">GitHub Releases · 标签 harmony-vX.Y.Z</text>
+  <text class="s" x="676" y="184">README「下载」表里有入口</text>
+  <text class="s" x="676" y="204">不是 Latest，不和桌面端、Android 版混在一起</text>
+
+  <path class="line" d="M290,177 L346,177"/>
+  <path class="line" d="M600,177 L656,177"/>
+
+  <path class="line" d="M860,220 L860,250 L170,250 L170,296"/>
+
+  <!-- Lane 2 -->
+  <rect class="box" x="60" y="300" width="220" height="96" rx="10"/>
+  <text class="t" x="76" y="328">1. 下载 HAP</text>
+  <text class="s" x="76" y="350">在电脑上从 Releases 下载</text>
+  <text class="s" x="76" y="370">（可用 SHA256 核对）</text>
+
+  <rect class="box" x="320" y="300" width="230" height="96" rx="10"/>
+  <text class="t" x="336" y="328">2. 手机准备</text>
+  <text class="s" x="336" y="350">关于本机连点版本号 → 开发者模式</text>
+  <text class="s" x="336" y="370">打开 USB 调试，数据线连电脑</text>
+
+  <rect class="box" x="590" y="300" width="470" height="96" rx="10"/>
+  <text class="t" x="606" y="328">3. 用自己的华为账号签名并安装（二选一）</text>
+  <text class="s" x="606" y="352">A. 小白调试助手（第三方、不开源）：登录账号，选中 HAP，一键签名安装</text>
+  <text class="s" x="606" y="374">B. DevEco Studio（官方）：从源码构建，勾「Support HarmonyOS」自动签名后运行</text>
+
+  <path class="line" d="M280,348 L316,348"/>
+  <path class="line" d="M550,348 L586,348"/>
+
+  <rect class="hw" x="590" y="430" width="470" height="134" rx="10"/>
+  <text class="t" x="606" y="458">华为 AppGallery Connect 在背后做的事</text>
+  <text class="s" x="606" y="482">• 给你的账号签发调试证书（14 天；实名认证后更长）</text>
+  <text class="s" x="606" y="504">• 生成调试 profile：包名 app.antumi.harmony，登记这部手机的 UDID</text>
+  <text class="s" x="606" y="526">• 一个 profile 最多登记 100 部手机，只有登记过的手机装得上</text>
+  <text class="s" x="606" y="548">• 不关联任何人的应用，所以谁都能用自己的账号签</text>
+  <path class="line" d="M825,396 L825,426"/>
+
+  <rect class="key" x="60" y="430" width="490" height="134" rx="10"/>
+  <text class="t" x="76" y="458">4. 手机上出现 Antumi，扫电脑上的二维码配对</text>
+  <text class="s" x="76" y="482">看会话、回答确认、发消息和图片、看任务</text>
+  <text class="s" x="76" y="504">Agent 仍在电脑上运行</text>
+  <text class="s" x="76" y="526">限制：App 关着收不到提醒（下载的包没有推送登记；</text>
+  <text class="s" x="76" y="548">要推送得在自己的 AGC 登记应用后自己构建）</text>
+  <path class="line" d="M586,497 L554,497"/>
+
+  <!-- Lane 3 -->
+  <rect class="box" x="60" y="646" width="470" height="72" rx="10"/>
+  <text class="t" x="76" y="674">证书到期（约 14 天）→ App 打不开</text>
+  <text class="s" x="76" y="698">用同一个华为账号重新签名安装，配对和设置都在</text>
+
+  <rect class="box" x="590" y="646" width="470" height="72" rx="10"/>
+  <text class="t" x="606" y="674">出新版本 → 下载新 HAP</text>
+  <text class="s" x="606" y="698">同样用同一个账号签名安装；换了账号要先卸载旧的</text>
+
+  <path class="warn" d="M300,646 L300,588"/>
+  <text class="wt" x="310" y="618">回到第 3 步</text>
+  <path class="warn" d="M825,646 L825,588"/>
+  <text class="wt" x="835" y="618">回到第 1 步</text>
+</svg>

@@ -1,0 +1,407 @@
+/* Danmaku settings: live preview stage, skin cards, slider rows and custom persona editor. */
+.danmaku-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+
+.danmaku-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.danmaku-preview-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.danmaku-preview-title svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.danmaku-preview-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.danmaku-preview-actions .button {
+  padding: 4px 8px;
+  font-size: var(--chat-font-small, 12px);
+}
+
+.danmaku-preview-canvas {
+  position: relative;
+  height: 236px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-2);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.danmaku-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.danmaku-preview-line {
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--fill-2);
+}
+
+.danmaku-preview-code {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.danmaku-preview-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+  border-bottom: 1.5px dashed color-mix(in oklab, var(--accent) 62%, transparent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--accent) 8%, transparent), transparent);
+  transition: height 0.14s ease;
+  z-index: 10;
+}
+
+.danmaku-preview-zone-tag {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-family: var(--mono);
+  font-size: var(--chat-font-small, 12px);
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--accent) 32%, var(--border));
+  border-radius: 999px;
+  padding: 0 8px;
+}
+
+.danmaku-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.danmaku-skin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.danmaku-skin-card:hover {
+  background: var(--fill);
+  border-color: var(--border-2);
+}
+
+.danmaku-skin-card[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.danmaku-skin-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.danmaku-skin-swatch {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  padding: 0 8px;
+}
+
+.danmaku-swatch-chip {
+  font-size: var(--chat-font-small, 12px);
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* Each chip is the skin's plain line on the stage, from the same tokens. */
+.danmaku-swatch-chip[data-chip='glass'] {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 86%, transparent);
+  border: 1px solid color-mix(in oklab, var(--text) 14%, transparent);
+  color: var(--text);
+}
+
+.danmaku-swatch-chip[data-chip='neon'] {
+  border-radius: var(--radius-xs);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  background: linear-gradient(110deg, color-mix(in oklab, var(--accent) 20%, var(--surface)), var(--surface) 70%);
+  border: 1px solid var(--accent);
+  color: color-mix(in oklab, var(--accent) 62%, var(--text));
+}
+
+.danmaku-swatch-chip[data-chip='cinema'] {
+  color: var(--accent);
+  font-weight: 900;
+  -webkit-text-stroke: 0.15em var(--bg);
+  paint-order: stroke fill;
+}
+
+.danmaku-swatch-chip[data-chip='sticker'] {
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--accent) 16%, var(--surface));
+  color: color-mix(in oklab, var(--accent) 62%, var(--text));
+  border: 1.5px solid color-mix(in oklab, var(--accent) 50%, var(--text));
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--accent) 50%, var(--text));
+  transform: rotate(-1.5deg);
+}
+
+.danmaku-skin-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.danmaku-skin-check {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.danmaku-skin-desc {
+  font-size: var(--chat-font-small, 12px);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.danmaku-slider-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.danmaku-slider-control input[type='range'] {
+  width: 132px;
+  accent-color: var(--accent);
+}
+
+.danmaku-slider-control output {
+  min-width: 72px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: var(--chat-font-small, 12px);
+  color: var(--text-muted);
+}
+
+.danmaku-custom-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.danmaku-custom-editor textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.danmaku-preset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.danmaku-preset-label {
+  font-size: var(--chat-font-small, 12px);
+  color: var(--text-muted);
+}
+
+.danmaku-preset-chip {
+  font-size: var(--chat-font-small, 12px);
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  background: var(--fill);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.danmaku-preset-chip:hover {
+  background: var(--fill-2);
+  border-color: var(--accent);
+}
+
+.danmaku-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.danmaku-corpus-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.danmaku-corpus-meter {
+  margin-top: 8px;
+  width: 100%;
+  max-width: 340px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  overflow: hidden;
+}
+
+.danmaku-corpus-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.danmaku-corpus-meter-fill[data-full='true'] {
+  background: var(--warning);
+}
+
+.danmaku-corpus-path {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: var(--chat-font-small, 12px);
+  color: var(--text-3);
+  word-break: break-all;
+}
+
+.danmaku-corpus-notice {
+  margin: 4px 0 0;
+  font-size: var(--chat-font-small, 12px);
+  color: var(--warning-text, var(--warning));
+}
+
+.danmaku-route-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.danmaku-route-controls .chat-picker {
+  max-width: 240px;
+}
+
+.danmaku-route-resolved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--border));
+  background: var(--fill);
+  font-size: var(--chat-font-small, 12px);
+  line-height: 1.4;
+  color: var(--text);
+  max-width: 100%;
+}
+
+.danmaku-route-resolved .agent-mark,
+.danmaku-route-resolved svg,
+.danmaku-route-resolved img {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.danmaku-route-resolved-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.danmaku-route-resolved[data-missing='true'] {
+  border-color: color-mix(in oklab, var(--warning) 40%, var(--border));
+  color: var(--warning-text, var(--warning));
+}
+
+.danmaku-route-resolved[data-missing='true'] .danmaku-route-resolved-text {
+  white-space: normal;
+}
+
+.danmaku-usage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: var(--chat-font-small, 12px);
+  color: var(--text-3);
+}
+
+.danmaku-usage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  background: var(--fill);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--chat-font-small, 12px);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}

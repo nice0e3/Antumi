@@ -1,0 +1,29 @@
+/* Above the status bar, not a row under the workspace: a row would shorten the page. */
+.setup-guide {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(30px + 8px);
+  width: min(var(--page-form), calc(100vw - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.setup-guide[data-blocked] { visibility: hidden; }
+.setup-guide-inner { display: flex; align-items: flex-end; gap: 12px; width: 100%; pointer-events: auto; }
+.setup-guide-pet { flex: 0 0 80px; width: 80px; height: 80px; }
+.setup-guide-speech { display: flex; align-items: flex-start; gap: 8px; min-width: 0; flex: 1; max-height: min(44vh, calc(100dvh - 48px)); overflow-y: auto; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius); box-shadow: var(--shadow-float); padding: 12px; font-size: 13px; line-height: 1.5; }
+.pet-speech-content { min-width: 0; flex: 1; }
+.pet-speech-text { margin: 0; overflow-wrap: anywhere; }
+.setup-guide-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.setup-guide-heading > [role='status'] { font-weight: 500; }
+.setup-guide-details { display: grid; justify-items: start; gap: 4px; color: var(--text-muted); }
+.setup-guide-details p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.setup-guide-details > p:empty { display: none; }
+.setup-guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+@media (max-width: 600px) {
+  .setup-guide { width: calc(100vw - 16px); }
+  .setup-guide-inner { gap: 4px; }
+  .setup-guide-pet { flex-basis: 48px; width: 48px; height: 48px; }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "example.pack",
+  "version": "0.1.0",
+  "name": "Example Pack",
+  "description": "一条示例技能和一条斜杠命令，不含代码。",
+  "translations": {
+    "en": { "name": "Example Pack", "description": "An example skill and slash command, with no code." }
+  },
+  "engines": {
+    "antumi": ">=0.23.3-beta.3 <1.0.0"
+  },
+  "contributes": {
+    "skills": [{ "path": "skills/hello-skill" }],
+    "chatCommands": [
+      { "name": "hello", "description": "打个招呼", "prompt": "用一句话向我问好。$ARGUMENTS" }
+    ]
+  },
+  "access": { "antumi": [], "network": [], "files": [], "processes": [] },
+  "env": []
+}

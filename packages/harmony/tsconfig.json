@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // As core, whose files the tests import: Node's fetch and WebSocket, not the DOM's.
+    "lib": ["ES2023"],
+    // The app's code is also compiled by ArkTS, which has no non-null assertion habit to lean on
+    // and checks index access itself; byte loops over typed arrays read clearer without `!`.
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["entry/src/main/ets/**/*.ts", "test/**/*.ts"]
+}

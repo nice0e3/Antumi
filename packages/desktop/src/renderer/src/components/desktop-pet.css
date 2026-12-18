@@ -1,0 +1,150 @@
+/* Standalone transparent floating desktop pet window (#desktop-pet). */
+
+.desktop-pet-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.desktop-pet-anchor {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+  transition: transform 140ms ease-out;
+}
+
+.desktop-pet-anchor[data-dragging='true'] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.desktop-pet-anchor:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+
+.desktop-pet-sprite-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.desktop-pet-anchor[data-mini-edge='left'][data-tucked='true'] .desktop-pet-sprite-wrap {
+  transform: scaleX(1) rotate(8deg);
+}
+
+.desktop-pet-anchor[data-mini-edge='right'][data-tucked='true'] .desktop-pet-sprite-wrap {
+  transform: scaleX(-1) rotate(8deg);
+}
+
+.desktop-pet-anchor[data-facing='-1']:not([data-tucked='true']) .desktop-pet-sprite-wrap {
+  transform: scaleX(-1);
+}
+
+.desktop-pet-anchor[data-mini-edge='left'] .pet-status-badge {
+  right: -4px;
+  left: auto;
+}
+
+.desktop-pet-anchor[data-mini-edge='right'] .pet-status-badge {
+  left: -4px;
+  right: auto;
+}
+
+/* Below the status badge, which takes the same corner in mini mode. */
+.desktop-pet-mini-restore {
+  position: absolute;
+  top: 16px;
+  left: -8px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.desktop-pet-anchor[data-mini-edge='left'] .desktop-pet-mini-restore {
+  left: auto;
+  right: -8px;
+}
+
+.desktop-pet-mini-restore:hover {
+  color: var(--text);
+  background: var(--fill-2);
+}
+
+.desktop-pet-mini-restore:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.desktop-pet-mini-restore svg {
+  width: 12px;
+  height: 12px;
+}
+
+.desktop-pet-overlay {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  animation: desktop-pet-overlay-in 140ms ease-out;
+}
+
+/* The desktop pet window resizes to fit its active overlay (clamped to display workArea in main),
+   so overlays must not shrink to the collapsed pet window's 100vw before expansion completes,
+   while capping vertical height to the window's granted space so headers never clip on short screens. */
+:root[data-window='desktop-pet'] .pet-hud,
+:root[data-window='desktop-pet'] .pet-permission-card,
+:root[data-window='desktop-pet'] .pet-event-toast,
+:root[data-window='desktop-pet'] .pet-context-menu {
+  max-width: none;
+  max-height: var(--pet-overlay-max-height, 430px);
+}
+
+:root[data-window='desktop-pet'] .pet-permission-body,
+:root[data-window='desktop-pet'] .pet-hud-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+@keyframes desktop-pet-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-pet-anchor,
+  .desktop-pet-sprite-wrap,
+  .desktop-pet-overlay {
+    transition: none;
+    animation: none;
+  }
+}

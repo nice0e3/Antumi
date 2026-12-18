@@ -1,0 +1,31 @@
+{
+  "name": "@antumi/core",
+  "version": "0.23.3-beta.3",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../scripts/build-plugins.mjs && tsx watch src/main.ts",
+    "start": "node ../../scripts/build-plugins.mjs && tsx src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@antumi/protocol": "workspace:*",
+    "@wecom/aibot-node-sdk": "1.0.7",
+    "semver": "7.8.5",
+    "smol-toml": "^1.9.1",
+    "undici": "7.29.1",
+    "ws": "catalog:",
+    "yaml": "^2.9.1",
+    "yauzl": "3.2.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/semver": "^7.8.0",
+    "@types/ws": "catalog:",
+    "@types/yauzl": "^3.4.0",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

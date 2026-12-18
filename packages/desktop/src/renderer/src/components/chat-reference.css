@@ -1,0 +1,81 @@
+.chat-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(256px, 100%);
+  margin: 0 2px;
+  padding: 1px 4px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-xs);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--chat-font-small, 12px);
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: middle;
+  /* middle centres on the x-height, below where CJK text sits; no taller than the line it is in. */
+  position: relative;
+  top: -0.12em;
+  text-decoration: none;
+}
+button.chat-reference { cursor: pointer; }
+button.chat-reference:hover { background: var(--fill-2); }
+button.chat-reference:disabled { color: var(--text-muted); cursor: default; }
+button.chat-reference:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chat-reference-icon { display: inline-flex; flex-shrink: 0; color: var(--text-muted); }
+.chat-reference-icon > svg { width: 14px; height: 14px; }
+.chat-reference-icon > .agent-avatar { width: 14px; height: 14px; }
+/* Which kind, at a glance: a hue each from the code colours, so each palette tints them its own way.
+   Agents and files bring their own colours. */
+[data-reference-kind='link'] > .chat-reference-icon,
+.chat-mention-option-icon[data-reference-kind='link'] { color: var(--code-title); }
+[data-reference-kind='conversation'] > .chat-reference-icon,
+.chat-mention-option-icon[data-reference-kind='conversation'] { color: var(--code-keyword); }
+[data-reference-kind='project'] > .chat-reference-icon,
+.chat-mention-option-icon[data-reference-kind='project'] { color: var(--code-type); }
+.chat-reference-icon .file-tree-icon { flex-basis: 14px; height: 14px; margin: 0; }
+.chat-reference-icon .file-tree-icon img { width: 14px; height: 14px; }
+/* A plugin's item has a title worth more room than the usual chip gives. */
+.chat-reference[data-plugin-origin] { max-width: min(400px, 100%); }
+.chat-reference-plugin { flex-shrink: 0; max-width: 6em; overflow: hidden; color: var(--text-3); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.chat-reference-plugin::before { content: '·'; margin-right: 4px; }
+.chat-reference-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-reference { display: inline; }
+.cm-reference .chat-reference { user-select: none; }
+.chat-reference-draft > .chat-reference {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  top: 0;
+}
+.chat-reference-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.chat-reference-remove > svg { width: 12px; height: 12px; }
+.chat-reference-remove:hover { background: var(--fill-2); color: var(--text); }
+.chat-reference-remove:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.chat-input-field .cm-editor { background: transparent; color: var(--text); }
+.chat-input-field .cm-editor.cm-focused { outline: none; }
+.chat-input-field .cm-scroller { min-height: 48px; max-height: 40vh; overflow: auto; font: inherit; line-height: 1.7; }
+.chat-input-field .cm-content { padding: 8px 12px 4px; caret-color: var(--text); overflow-wrap: anywhere; }
+.chat-input-field .cm-line { padding: 0; }
+.chat-input-field .cm-placeholder { color: var(--text-3); }
+.chat-input-field .cm-cursor { border-left-color: var(--text); }
+.chat-input-field .cm-selectionBackground,
+.chat-input-field .cm-editor.cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 24%, transparent); }

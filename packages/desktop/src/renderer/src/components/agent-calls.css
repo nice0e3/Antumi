@@ -1,0 +1,87 @@
+.delegation-dialog { width: min(480px, calc(100vw - 32px)); border-radius: var(--radius-lg); }
+.delegation-dialog .modal-body { gap: 18px; padding: 24px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.delegation-dialog .modal-header h2 { font-size: 16px; font-weight: 600; }
+.delegation-hint { margin: -6px 0 0; font-size: 12px; line-height: 1.6; }
+.delegation-field { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.delegation-field textarea { resize: vertical; min-height: 64px; max-height: 200px; font: inherit; line-height: 1.6; }
+.delegation-check { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.delegation-check-group { display: flex; flex-direction: column; gap: 4px; }
+.delegation-check-hint { margin: 0 0 0 24px; font-size: 12px; line-height: 1.6; }
+.delegation-worktree { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--text-muted); overflow-wrap: anywhere; }
+.delegation-worktree[data-warn] { color: var(--warning); }
+.delegation-dialog .modal-footer { gap: 8px; justify-content: flex-end; }
+.delegation-history { margin-right: auto; font-size: 12px; }
+/* How much of an entry's limit is written, where a dialog's other way out would be. */
+.agent-call-memory-length { margin-right: auto; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.agent-call-memory-length[data-over] { color: var(--danger); }
+.delegation-team { margin-bottom: 16px; }
+.delegation-panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.delegation-panel-header h3 { margin: 0; font-size: inherit; font-weight: 500; }
+.delegation-list { display: grid; gap: 12px; list-style: none; margin: 12px 0 0; padding: 0; }
+.delegation-item { min-width: 0; }
+/* A card's 详情 marks its record without changing its alignment. */
+.delegation-item[data-focused] .delegation-record { border-radius: var(--radius); background: var(--fill); }
+.delegation-record { min-width: 0; padding: 8px 12px; font-size: 12px; }
+.delegation-record-head { display: flex; align-items: center; gap: 8px; }
+.delegation-record-head > svg, .delegation-record-head > .agent-avatar { width: 18px; height: 18px; flex-shrink: 0; }
+.delegation-record-head strong { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.delegation-status { flex-shrink: 0; color: var(--text-muted); }
+.delegation-status[data-state='completed'] { color: var(--status-done); }
+.delegation-status[data-state='running'], .delegation-status[data-state='starting'] { color: var(--status-running); }
+.delegation-status[data-state='awaiting'] { color: var(--warning); }
+.delegation-status[data-state='failed'] { color: var(--danger); }
+.delegation-record p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.delegation-instruction { margin: 12px 0; }
+.delegation-instruction summary { position: relative; padding-left: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.6; cursor: pointer; }
+.delegation-instruction summary::before { content: ''; position: absolute; top: 6px; left: 0; width: 4px; height: 4px; border-right: 1px solid var(--text-3); border-bottom: 1px solid var(--text-3); transform: rotate(-45deg); transition: transform 120ms ease; }
+.delegation-instruction[open] summary::before { transform: rotate(45deg); }
+.delegation-instruction p { margin: 10px 0 0; color: var(--text-muted); }
+.delegation-result { margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.delegation-result summary { padding: 8px 10px; cursor: pointer; color: var(--text-muted); }
+.delegation-result p { margin: 0; padding: 0 10px 10px; }
+.delegation-record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.delegation-record-actions .link-button { margin-left: 0; font-size: 12px; }
+.delegation-history-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.delegation-history-actions .link-button { margin: 0; color: var(--text-muted); }
+.agent-call-more.link-button { display: block; margin: 8px auto 0; padding: 4px 8px; font-size: 12px; }
+.agent-call-history { gap: 0; margin-top: 8px; }
+.agent-call-history .delegation-item + .delegation-item { border-top: 1px solid var(--border); }
+.agent-call-record { padding: 0; }
+.agent-call-summary { display: block; width: 100%; min-width: 0; padding: 8px; border: 0; border-radius: var(--radius); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.agent-call-summary:hover { background: var(--fill); }
+.agent-call-summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.agent-call-summary .delegation-record-head { gap: 4px; }
+.agent-call-summary .delegation-record-head > svg:first-child { width: 12px; height: 12px; color: var(--text-3); }
+.agent-call-summary[aria-expanded='true'] .delegation-record-head > svg:first-child { transform: rotate(90deg); }
+.agent-call-summary .delegation-status { flex: 0 1 auto; max-width: 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-call-summary-meta { display: flex; align-items: baseline; gap: 8px; padding-inline-start: 16px; color: var(--text-muted); }
+.agent-call-preview, .agent-call-summary-meta time { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-call-preview { flex: 1; }
+.agent-call-summary-meta time { max-width: 55%; color: var(--text-3); }
+.agent-call-detail { padding: 0 8px 8px 24px; }
+.agent-call-model { margin: 0; }
+.agent-call-mode { margin: 0; color: var(--text-muted); }
+/* Working in less than its caller now: it asks the user more than the caller would. */
+.agent-call-mode[data-narrower] { color: var(--warning-text); }
+.agent-call-detail .delegation-result { margin: 8px 0; }
+.agent-call-detail .delegation-record-actions { margin-top: 8px; gap: 8px 12px; }
+
+/* A result message whose results cannot be read back: a note and the history. */
+.delegation-delivery-plain { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--text-muted); font-size: 12px; }
+.delegation-delivery-plain > svg { width: 16px; height: 16px; }
+.delegation-delivery-plain .link-button { font-size: inherit; }
+/* Results back: a row as a call's is, each agent by its mark and its state in its colour after the
+   word; opened, a section each under the row's text, as a subagent's result reads. */
+.delegation-delivery-agent { display: inline-flex; align-items: center; gap: 4px; }
+.delegation-delivery-agent > svg, .delegation-delivery-agent > .agent-avatar { width: 14px; height: 14px; flex-shrink: 0; }
+.delegation-delivery-state[data-state='completed'] { color: var(--status-done); }
+.delegation-delivery-state[data-state='failed'] { color: var(--danger); }
+.delegation-delivery-body { display: flex; flex-direction: column; gap: 12px; margin: 2px 0 8px 22px; animation: chat-entry-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.delegation-delivery-result { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.delegation-delivery-result > header { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 12px; color: var(--text-muted); }
+.delegation-delivery-result > header > svg { width: 16px; height: 16px; flex-shrink: 0; }
+.delegation-delivery-result > header strong { font-weight: 500; color: var(--text); }
+.delegation-delivery-result > header .link-button { margin-left: auto; font-size: inherit; }
+@media (prefers-reduced-motion: reduce) { .delegation-instruction summary::before { transition: none; } .delegation-delivery-body { animation: none; } }
+/* As wide as its choices, not the dialog. */
+.delegation-field > .segmented { align-self: flex-start; }

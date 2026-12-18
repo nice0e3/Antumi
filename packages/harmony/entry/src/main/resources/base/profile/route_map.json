@@ -1,0 +1,49 @@
+{
+  "routerMap": [
+    {
+      "name": "pair",
+      "pageSourceFile": "src/main/ets/pages/Pair.ets",
+      "buildFunction": "PairBuilder"
+    },
+    {
+      "name": "chat",
+      "pageSourceFile": "src/main/ets/pages/Chat.ets",
+      "buildFunction": "ChatBuilder"
+    },
+    {
+      "name": "new",
+      "pageSourceFile": "src/main/ets/pages/New.ets",
+      "buildFunction": "NewConversationBuilder"
+    },
+    {
+      "name": "handoff",
+      "pageSourceFile": "src/main/ets/pages/Handoff.ets",
+      "buildFunction": "HandoffBuilder"
+    },
+    {
+      "name": "task",
+      "pageSourceFile": "src/main/ets/pages/TaskDetail.ets",
+      "buildFunction": "TaskBuilder"
+    },
+    {
+      "name": "newTask",
+      "pageSourceFile": "src/main/ets/pages/New.ets",
+      "buildFunction": "NewTaskBuilder"
+    },
+    {
+      "name": "agent",
+      "pageSourceFile": "src/main/ets/pages/Agent.ets",
+      "buildFunction": "AgentBuilder"
+    },
+    {
+      "name": "routine",
+      "pageSourceFile": "src/main/ets/pages/Routine.ets",
+      "buildFunction": "RoutineBuilder"
+    },
+    {
+      "name": "delegations",
+      "pageSourceFile": "src/main/ets/pages/Delegations.ets",
+      "buildFunction": "DelegationsBuilder"
+    }
+  ]
+}

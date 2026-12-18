@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "antumi.github",
+      "name": "GitHub",
+      "description": "同步 GitHub Issues，按搜索条件导入任务。",
+      "descriptionEn": "Sync GitHub Issues and import tasks using search filters.",
+      "repository": "flyhero/antumi-plugins",
+      "previousRepositories": [
+        "flyhero/antumi-plugin-github"
+      ],
+      "tagPrefix": "github-v"
+    },
+    {
+      "id": "antumi.jira",
+      "name": "Jira",
+      "description": "通过 JQL 同步 Jira 工作项，导入详情和图片附件。",
+      "descriptionEn": "Sync Jira issues with JQL and import details and image attachments.",
+      "repository": "flyhero/antumi-plugins",
+      "previousRepositories": [
+        "flyhero/antumi-plugin-jira"
+      ],
+      "tagPrefix": "jira-v"
+    },
+    {
+      "id": "antumi.linear",
+      "name": "Linear",
+      "description": "同步 Linear 工作项，按团队、项目和负责人筛选。",
+      "descriptionEn": "Sync Linear issues filtered by team, project and assignee.",
+      "repository": "flyhero/antumi-plugins",
+      "previousRepositories": [
+        "flyhero/antumi-plugin-linear"
+      ],
+      "tagPrefix": "linear-v"
+    },
+    {
+      "id": "antumi.zentao",
+      "name": "禅道",
+      "description": "同步禅道的任务、Bug 和需求（RESTful API v1）。",
+      "descriptionEn": "Sync ZenTao tasks, bugs and stories using RESTful API v1.",
+      "repository": "flyhero/antumi-plugins",
+      "previousRepositories": [
+        "flyhero/antumi-plugin-zentao"
+      ],
+      "tagPrefix": "zentao-v"
+    },
+    {
+      "id": "antumi.meegle",
+      "name": "飞书项目 / Meegle",
+      "description": "用 MCP Token 同步飞书项目或 Meegle 空间的工作项，按 MQL 条件筛选。",
+      "descriptionEn": "Sync Feishu Project or Meegle work items with an MCP token, filtered by MQL.",
+      "repository": "flyhero/antumi-plugins",
+      "tagPrefix": "meegle-v"
+    },
+    {
+      "id": "antumi.tapd",
+      "name": "TAPD",
+      "description": "用个人访问令牌同步 TAPD 项目的需求、缺陷或任务。",
+      "descriptionEn": "Sync TAPD stories, bugs or tasks with a personal access token.",
+      "repository": "flyhero/antumi-plugins",
+      "tagPrefix": "tapd-v"
+    },
+    {
+      "id": "antumi.gitlab",
+      "name": "GitLab",
+      "description": "同步 GitLab Issues，支持自建实例。",
+      "descriptionEn": "Sync GitLab issues, including self-hosted instances.",
+      "repository": "flyhero/antumi-plugins",
+      "tagPrefix": "gitlab-v"
+    },
+    {
+      "id": "antumi.cnb",
+      "name": "CNB",
+      "description": "同步腾讯 CNB 的 Issue，支持自建站点。",
+      "descriptionEn": "Sync Tencent CNB issues, including self-hosted sites.",
+      "repository": "flyhero/antumi-plugins",
+      "tagPrefix": "cnb-v"
+    }
+  ],
+  "flagged": []
+}

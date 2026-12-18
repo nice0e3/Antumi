@@ -1,0 +1,3 @@
+{"dir":"out","frame":{"jsonrpc":"2.0","id":"openclaw-prompt-1","method":"session/prompt","params":{"sessionId":"session-a","prompt":[{"type":"text","text":"wait-cancel"}]}},"at":7}
+{"dir":"out","frame":{"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":"session-a"}},"at":8}
+{"dir":"in","frame":{"jsonrpc":"2.0","id":"openclaw-prompt-1","result":{"stopReason":"cancelled"}},"at":9}

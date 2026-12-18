@@ -1,0 +1,3112 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Antumi for HarmonyOS NEXT"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Antumi"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Antumi"
+    },
+    {
+      "name": "status_online",
+      "value": "已连接"
+    },
+    {
+      "name": "status_connecting",
+      "value": "正在连接…"
+    },
+    {
+      "name": "status_revoked",
+      "value": "已被电脑撤销"
+    },
+    {
+      "name": "status_idle",
+      "value": "未连接"
+    },
+    {
+      "name": "status_offline",
+      "value": "电脑离线"
+    },
+    {
+      "name": "offline_hint",
+      "value": "确认电脑开着、Antumi 在运行。在家时手机和电脑连同一个 Wi‑Fi；在外面要用电脑上 设置 → 手机 → 连接方式 里设好的方式。电脑休眠时连不上。"
+    },
+    {
+      "name": "revoked_hint",
+      "value": "这台电脑已经撤销了这部手机，需要重新配对。"
+    },
+    {
+      "name": "view_only",
+      "value": "这部手机只能查看。在电脑上的 设置 → 手机 里可以改成「操作」。"
+    },
+    {
+      "name": "untitled",
+      "value": "未命名会话"
+    },
+    {
+      "name": "asks_you",
+      "value": "在问你"
+    },
+    {
+      "name": "needs_approval",
+      "value": "等你确认"
+    },
+    {
+      "name": "waiting_short",
+      "value": "等你"
+    },
+    {
+      "name": "allow",
+      "value": "允许"
+    },
+    {
+      "name": "deny",
+      "value": "拒绝"
+    },
+    {
+      "name": "allow_for_session",
+      "value": "本会话都允许"
+    },
+    {
+      "name": "no_computer_title",
+      "value": "还没有配对的电脑"
+    },
+    {
+      "name": "no_computer_body",
+      "value": "在电脑上打开 Antumi 的 设置 → 手机 → 添加手机，离开电脑也能跟进会话、回答确认。"
+    },
+    {
+      "name": "pair_computer",
+      "value": "配对电脑"
+    },
+    {
+      "name": "section_recent",
+      "value": "最近"
+    },
+    {
+      "name": "no_conversations",
+      "value": "没有会话。"
+    },
+    {
+      "name": "refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "not_a_pairing_code",
+      "value": "这不是 Antumi 的配对码，或者版本不对。"
+    },
+    {
+      "name": "clipboard_unreadable",
+      "value": "读不到剪贴板：%s"
+    },
+    {
+      "name": "confirm_on_computer",
+      "value": "在电脑上核对确认码"
+    },
+    {
+      "name": "confirm_on_computer_hint",
+      "value": "电脑上显示的码和这里一致，再在电脑上点允许。"
+    },
+    {
+      "name": "pair_hint",
+      "value": "在电脑上打开 Antumi 的 设置 → 手机 → 添加手机，点「复制配对链接」，把链接发到这部手机上，再粘贴到下面。"
+    },
+    {
+      "name": "pair_placeholder",
+      "value": "粘贴配对链接（antumi://pair?p=…）"
+    },
+    {
+      "name": "pairing",
+      "value": "正在配对…"
+    },
+    {
+      "name": "pair",
+      "value": "配对"
+    },
+    {
+      "name": "pairing_failed",
+      "value": "配对没有成功：%s"
+    },
+    {
+      "name": "pairing_cancelled",
+      "value": "已取消配对"
+    },
+    {
+      "name": "phone_key_unreadable",
+      "value": "读不到这部手机的密钥，暂时连不上电脑。重新打开 App 再试；不要删掉已配对的电脑。"
+    },
+    {
+      "name": "closed",
+      "value": "已关闭"
+    },
+    {
+      "name": "confirmation_code",
+      "value": "确认码 %s"
+    },
+    {
+      "name": "restore_message",
+      "value": "恢复到输入框"
+    },
+    {
+      "name": "message_failed",
+      "value": "发送未确认，请先检查聊天记录再重发"
+    },
+    {
+      "name": "message_not_sent",
+      "value": "未发送"
+    },
+    {
+      "name": "task_chat_resume_unsupported",
+      "value": "当前电脑端版本无法从手机恢复任务会话"
+    },
+    {
+      "name": "message_sending",
+      "value": "发送中…"
+    },
+    {
+      "name": "message_sent",
+      "value": "已发送"
+    },
+    {
+      "name": "tool_denied",
+      "value": "已拒绝"
+    },
+    {
+      "name": "tool_interrupted",
+      "value": "已中断"
+    },
+    {
+      "name": "thinking",
+      "value": "思考"
+    },
+    {
+      "name": "context_compacted",
+      "value": "上下文已压缩"
+    },
+    {
+      "name": "stop_and_retry",
+      "value": "停止并重试"
+    },
+    {
+      "name": "reconnect_and_retry",
+      "value": "重新连接并重试"
+    },
+    {
+      "name": "working",
+      "value": "正在工作…"
+    },
+    {
+      "name": "submit_answer",
+      "value": "提交回答"
+    },
+    {
+      "name": "write_own_answer",
+      "value": "填写自己的回答"
+    },
+    {
+      "name": "queued_messages",
+      "value": "排队中 · %d 条，回合结束后依次发送"
+    },
+    {
+      "name": "cancel",
+      "value": "取消"
+    },
+    {
+      "name": "queue_placeholder",
+      "value": "回合结束后发送…"
+    },
+    {
+      "name": "message_placeholder",
+      "value": "发消息…"
+    },
+    {
+      "name": "no_such_conversation",
+      "value": "没有这个会话。"
+    },
+    {
+      "name": "load_older",
+      "value": "加载更早的消息"
+    },
+    {
+      "name": "send",
+      "value": "发送"
+    },
+    {
+      "name": "stop",
+      "value": "停下"
+    },
+    {
+      "name": "expand",
+      "value": "展开"
+    },
+    {
+      "name": "collapse",
+      "value": "收起"
+    },
+    {
+      "name": "context_use",
+      "value": "上下文 %d%%"
+    },
+    {
+      "name": "request_gone",
+      "value": "这个请求已在其他设备处理。"
+    },
+    {
+      "name": "error",
+      "value": "出错了：%s"
+    },
+    {
+      "name": "offline",
+      "value": "电脑离线"
+    },
+    {
+      "name": "run_read",
+      "value": "读取 %d 个文件"
+    },
+    {
+      "name": "run_search",
+      "value": "搜索 %d 次"
+    },
+    {
+      "name": "run_command",
+      "value": "运行 %d 个命令"
+    },
+    {
+      "name": "run_fetch",
+      "value": "读取 %d 个网页"
+    },
+    {
+      "name": "run_browser",
+      "value": "浏览器操作 %d 次"
+    },
+    {
+      "name": "run_times",
+      "value": "%1$s %2$d 次"
+    },
+    {
+      "name": "list_separator",
+      "value": "，"
+    },
+    {
+      "name": "duration_seconds",
+      "value": "%d 秒"
+    },
+    {
+      "name": "duration_minutes_seconds",
+      "value": "%1$d 分 %2$d 秒"
+    },
+    {
+      "name": "duration_minutes",
+      "value": "%d 分钟"
+    },
+    {
+      "name": "duration_hours_minutes",
+      "value": "%1$d 小时 %2$d 分"
+    },
+    {
+      "name": "duration_hours",
+      "value": "%d 小时"
+    },
+    {
+      "name": "month_day",
+      "value": "%1$d月%2$d日 "
+    },
+    {
+      "name": "claude_usage_limit",
+      "value": "Claude 的用量到了上限，%s 恢复"
+    },
+    {
+      "name": "total_tokens",
+      "value": " · 总 %s tokens"
+    },
+    {
+      "name": "resumed_after_command",
+      "value": "后台命令结束后继续，"
+    },
+    {
+      "name": "resumed_after_subagent",
+      "value": "子 Agent 回来后继续，"
+    },
+    {
+      "name": "auto_resumed",
+      "value": "自动继续，"
+    },
+    {
+      "name": "turn_completed",
+      "value": "%1$s完成%2$s"
+    },
+    {
+      "name": "turn_interrupted",
+      "value": "%1$s已中断%2$s%3$s"
+    },
+    {
+      "name": "turn_failed",
+      "value": "%1$s失败%2$s%3$s"
+    },
+    {
+      "name": "usage_limit_resuming",
+      "value": "额度已用完 · 正在继续…"
+    },
+    {
+      "name": "usage_limit_resumed",
+      "value": "额度已用完 · 已继续"
+    },
+    {
+      "name": "usage_limit_resumed_at",
+      "value": "额度已用完 · 已于%s 继续"
+    },
+    {
+      "name": "usage_limit_auto_at",
+      "value": "额度已用完 · 将在%s 自动继续"
+    },
+    {
+      "name": "usage_limit_restored",
+      "value": "额度已恢复"
+    },
+    {
+      "name": "usage_limit_exhausted",
+      "value": "额度已用完"
+    },
+    {
+      "name": "workbuddy_rate_limited",
+      "value": "WorkBuddy 使用频率受限"
+    },
+    {
+      "name": "workbuddy_rate_limited_until",
+      "value": "WorkBuddy 使用频率受限 · %s 重置"
+    },
+    {
+      "name": "usage_limit_resets",
+      "value": "额度已用完 · %s 恢复"
+    },
+    {
+      "name": "resolution_allowed",
+      "value": "已允许"
+    },
+    {
+      "name": "resolution_allowed_for_session",
+      "value": "本会话都允许"
+    },
+    {
+      "name": "resolution_denied",
+      "value": "已拒绝"
+    },
+    {
+      "name": "resolution_answered",
+      "value": "已回答"
+    },
+    {
+      "name": "resolution_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "just_now",
+      "value": "刚刚"
+    },
+    {
+      "name": "minutes_ago",
+      "value": "%d 分钟前"
+    },
+    {
+      "name": "hours_ago",
+      "value": "%d 小时前"
+    },
+    {
+      "name": "days_ago",
+      "value": "%d 天前"
+    },
+    {
+      "name": "unsupported_item",
+      "value": "这条内容请在电脑上查看。"
+    },
+    {
+      "name": "tool_command",
+      "value": "命令"
+    },
+    {
+      "name": "tool_monitor",
+      "value": "监视"
+    },
+    {
+      "name": "tool_read",
+      "value": "读取"
+    },
+    {
+      "name": "tool_view_image",
+      "value": "查看图片"
+    },
+    {
+      "name": "tool_generate_image",
+      "value": "生成图片"
+    },
+    {
+      "name": "tool_write",
+      "value": "写入"
+    },
+    {
+      "name": "tool_edit",
+      "value": "编辑"
+    },
+    {
+      "name": "tool_edit_notebook",
+      "value": "编辑笔记本"
+    },
+    {
+      "name": "tool_modify_files",
+      "value": "修改文件"
+    },
+    {
+      "name": "tool_mcp_tool",
+      "value": "MCP 工具"
+    },
+    {
+      "name": "tool_search",
+      "value": "搜索"
+    },
+    {
+      "name": "tool_find_files",
+      "value": "查找文件"
+    },
+    {
+      "name": "tool_read_page",
+      "value": "读取网页"
+    },
+    {
+      "name": "tool_search_web",
+      "value": "搜索网页"
+    },
+    {
+      "name": "tool_sub_agent",
+      "value": "子 Agent"
+    },
+    {
+      "name": "tool_todos",
+      "value": "步骤"
+    },
+    {
+      "name": "tool_plan",
+      "value": "计划"
+    },
+    {
+      "name": "tool_open_website",
+      "value": "打开网站"
+    },
+    {
+      "name": "tool_delete_file",
+      "value": "删除文件"
+    },
+    {
+      "name": "tool_move_file",
+      "value": "移动文件"
+    },
+    {
+      "name": "tool_think",
+      "value": "思考"
+    },
+    {
+      "name": "tool_preview",
+      "value": "预览"
+    },
+    {
+      "name": "tool_find_bookmarks",
+      "value": "查找收藏"
+    },
+    {
+      "name": "tool_list_todos",
+      "value": "查看待办"
+    },
+    {
+      "name": "tool_add_todo",
+      "value": "记下待办"
+    },
+    {
+      "name": "tool_check_todo",
+      "value": "勾掉待办"
+    },
+    {
+      "name": "tool_view_records",
+      "value": "查看 Antumi 记录"
+    },
+    {
+      "name": "tool_read_records",
+      "value": "读取 Antumi 记录"
+    },
+    {
+      "name": "tool_run_in_terminal",
+      "value": "在终端运行"
+    },
+    {
+      "name": "tool_read_terminal",
+      "value": "读终端"
+    },
+    {
+      "name": "tool_stop_terminal",
+      "value": "停终端"
+    },
+    {
+      "name": "tool_browser_navigate",
+      "value": "打开页面"
+    },
+    {
+      "name": "tool_browser_snapshot",
+      "value": "页面快照"
+    },
+    {
+      "name": "tool_browser_screenshot",
+      "value": "截图"
+    },
+    {
+      "name": "tool_browser_click",
+      "value": "点击"
+    },
+    {
+      "name": "tool_browser_type",
+      "value": "输入"
+    },
+    {
+      "name": "tool_browser_press",
+      "value": "按键"
+    },
+    {
+      "name": "tool_browser_hover",
+      "value": "悬停"
+    },
+    {
+      "name": "tool_browser_scroll",
+      "value": "滚动"
+    },
+    {
+      "name": "tool_browser_select",
+      "value": "选择"
+    },
+    {
+      "name": "tool_browser_wait",
+      "value": "等待"
+    },
+    {
+      "name": "tool_browser_tabs",
+      "value": "标签页"
+    },
+    {
+      "name": "tool_browser_console",
+      "value": "控制台"
+    },
+    {
+      "name": "tool_browser_upload",
+      "value": "上传文件"
+    },
+    {
+      "name": "tool_browser_downloads",
+      "value": "查看下载"
+    },
+    {
+      "name": "mode_claude_ask",
+      "value": "逐项确认"
+    },
+    {
+      "name": "mode_claude_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_claude_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_claude_auto",
+      "value": "自动判断"
+    },
+    {
+      "name": "mode_claude_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_codex_ask",
+      "value": "逐项确认"
+    },
+    {
+      "name": "mode_codex_acceptedits",
+      "value": "自动"
+    },
+    {
+      "name": "mode_codex_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_codex_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_codex_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_cursor_ask",
+      "value": "Agent"
+    },
+    {
+      "name": "mode_cursor_plan",
+      "value": "Plan"
+    },
+    {
+      "name": "mode_cursor_readonly",
+      "value": "Ask"
+    },
+    {
+      "name": "mode_cursor_auto",
+      "value": "自动审核"
+    },
+    {
+      "name": "mode_cursor_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_opencode_ask",
+      "value": "Build"
+    },
+    {
+      "name": "mode_opencode_acceptedits",
+      "value": "自动"
+    },
+    {
+      "name": "mode_opencode_plan",
+      "value": "Plan"
+    },
+    {
+      "name": "mode_opencode_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_opencode_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_pi_ask",
+      "value": "默认"
+    },
+    {
+      "name": "mode_pi_acceptedits",
+      "value": "自动"
+    },
+    {
+      "name": "mode_pi_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_pi_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_pi_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_dsh_ask",
+      "value": "默认"
+    },
+    {
+      "name": "mode_dsh_workspace_write",
+      "value": "工作区内修改"
+    },
+    {
+      "name": "mode_dsh_acceptedits",
+      "value": "自动"
+    },
+    {
+      "name": "mode_dsh_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_dsh_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_dsh_read_only",
+      "value": "仅可查看"
+    },
+    {
+      "name": "mode_dsh_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_dsh_danger_full_access",
+      "value": "完全权限"
+    },
+    {
+      "name": "mode_dsh_auto",
+      "value": "自动审查"
+    },
+    {
+      "name": "mode_antigravity_ask",
+      "value": "逐项确认"
+    },
+    {
+      "name": "mode_antigravity_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_antigravity_auto",
+      "value": "自动判断"
+    },
+    {
+      "name": "mode_antigravity_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_antigravity_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_zcode_ask",
+      "value": "修改前询问"
+    },
+    {
+      "name": "mode_zcode_acceptedits",
+      "value": "自由编辑"
+    },
+    {
+      "name": "mode_zcode_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_zcode_auto",
+      "value": "自主"
+    },
+    {
+      "name": "mode_zcode_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_zcode_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_kimi_ask",
+      "value": "Default"
+    },
+    {
+      "name": "mode_kimi_plan",
+      "value": "Plan"
+    },
+    {
+      "name": "mode_kimi_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "mode_kimi_bypass",
+      "value": "YOLO"
+    },
+    {
+      "name": "mode_gemini_ask",
+      "value": "Default"
+    },
+    {
+      "name": "mode_gemini_acceptedits",
+      "value": "Auto Edit"
+    },
+    {
+      "name": "mode_gemini_plan",
+      "value": "Plan"
+    },
+    {
+      "name": "mode_gemini_bypass",
+      "value": "YOLO"
+    },
+    {
+      "name": "mode_codebuddy_ask",
+      "value": "每次询问"
+    },
+    {
+      "name": "mode_codebuddy_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_codebuddy_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_codebuddy_auto",
+      "value": "自动审查"
+    },
+    {
+      "name": "mode_codebuddy_dontask",
+      "value": "不询问"
+    },
+    {
+      "name": "mode_codebuddy_fullaccess",
+      "value": "完全访问"
+    },
+    {
+      "name": "mode_codebuddy_bypass",
+      "value": "bypassPermissions"
+    },
+    {
+      "name": "mode_mcode_ask",
+      "value": "询问"
+    },
+    {
+      "name": "mode_mcode_auto",
+      "value": "自动"
+    },
+    {
+      "name": "mode_mcode_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_workbuddy_ask",
+      "value": "每次询问"
+    },
+    {
+      "name": "mode_workbuddy_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_workbuddy_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_workbuddy_auto",
+      "value": "自动审查"
+    },
+    {
+      "name": "mode_workbuddy_dontask",
+      "value": "不询问"
+    },
+    {
+      "name": "mode_workbuddy_fullaccess",
+      "value": "完全访问"
+    },
+    {
+      "name": "mode_workbuddy_bypass",
+      "value": "bypassPermissions"
+    },
+    {
+      "name": "mode_qoder_ask",
+      "value": "询问"
+    },
+    {
+      "name": "mode_qoder_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_qoder_auto",
+      "value": "自动审查"
+    },
+    {
+      "name": "mode_qoder_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_qodercn_ask",
+      "value": "询问"
+    },
+    {
+      "name": "mode_qodercn_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_qodercn_auto",
+      "value": "自动审查"
+    },
+    {
+      "name": "mode_qodercn_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_kiro_ask",
+      "value": "监督确认"
+    },
+    {
+      "name": "mode_kiro_acceptedits",
+      "value": "自动执行"
+    },
+    {
+      "name": "mode_doubao_ask",
+      "value": "始终询问"
+    },
+    {
+      "name": "mode_doubao_auto",
+      "value": "有风险时询问"
+    },
+    {
+      "name": "mode_doubao_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_raccoon_ask",
+      "value": "默认"
+    },
+    {
+      "name": "mode_raccoon_auto",
+      "value": "不限文件"
+    },
+    {
+      "name": "mode_raccoon_bypass",
+      "value": "完全访问"
+    },
+    {
+      "name": "mode_openclaw_ask",
+      "value": "Gateway 默认"
+    },
+    {
+      "name": "mode_codearts_ask",
+      "value": "Build"
+    },
+    {
+      "name": "mode_codearts_acceptedits",
+      "value": "自动"
+    },
+    {
+      "name": "mode_codearts_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_codearts_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_codearts_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_trae_acceptedits",
+      "value": "工作区编辑"
+    },
+    {
+      "name": "mode_trae_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_trae_auto",
+      "value": "自动审查"
+    },
+    {
+      "name": "mode_trae_bypass",
+      "value": "完全访问"
+    },
+    {
+      "name": "mode_omp_ask",
+      "value": "默认"
+    },
+    {
+      "name": "mode_omp_acceptedits",
+      "value": "自动"
+    },
+    {
+      "name": "mode_omp_plan",
+      "value": "规划"
+    },
+    {
+      "name": "mode_omp_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "mode_omp_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "mode_hermes_ask",
+      "value": "默认"
+    },
+    {
+      "name": "mode_hermes_acceptedits",
+      "value": "自动接受编辑"
+    },
+    {
+      "name": "mode_hermes_auto",
+      "value": "不询问"
+    },
+    {
+      "name": "chat_image",
+      "value": "聊天图片"
+    },
+    {
+      "name": "image_unavailable",
+      "value": "图片读不到，点一下重试"
+    },
+    {
+      "name": "saved_to_photos",
+      "value": "已存到图库"
+    },
+    {
+      "name": "save_to_photos_failed",
+      "value": "没能存到图库"
+    },
+    {
+      "name": "close",
+      "value": "关闭"
+    },
+    {
+      "name": "quota",
+      "value": "额度"
+    },
+    {
+      "name": "quota_spent",
+      "value": "已用完"
+    },
+    {
+      "name": "quota_session",
+      "value": "5 小时"
+    },
+    {
+      "name": "quota_daily",
+      "value": "今天"
+    },
+    {
+      "name": "quota_monthly",
+      "value": "本月"
+    },
+    {
+      "name": "quota_weekly",
+      "value": "本周"
+    },
+    {
+      "name": "quota_resetting",
+      "value": "即将重置"
+    },
+    {
+      "name": "quota_resets_in",
+      "value": "%s后重置"
+    },
+    {
+      "name": "quota_resets_at",
+      "value": "%s 重置"
+    },
+    {
+      "name": "quota_used",
+      "value": "已用 %d%%"
+    },
+    {
+      "name": "quota_updated",
+      "value": "%s更新"
+    },
+    {
+      "name": "duration_days",
+      "value": "%d 天"
+    },
+    {
+      "name": "security",
+      "value": "安全"
+    },
+    {
+      "name": "lock_on_open",
+      "value": "打开时验证指纹、面容或锁屏密码"
+    },
+    {
+      "name": "lock_unavailable",
+      "value": "这部手机没有设置指纹、面容或锁屏密码。"
+    },
+    {
+      "name": "this_computer",
+      "value": "当前电脑"
+    },
+    {
+      "name": "access",
+      "value": "权限"
+    },
+    {
+      "name": "access_operate",
+      "value": "可操作"
+    },
+    {
+      "name": "access_view",
+      "value": "仅查看"
+    },
+    {
+      "name": "forget",
+      "value": "取消配对"
+    },
+    {
+      "name": "forget_confirm",
+      "value": "在这部手机上忘掉「%s」？电脑上的设备列表要在电脑上撤销。"
+    },
+    {
+      "name": "about",
+      "value": "关于"
+    },
+    {
+      "name": "settings_footer",
+      "value": "Antumi 手机端只连你配对过的电脑。经你的服务器中转时，内容同样端到端加密，服务器看不到。"
+    },
+    {
+      "name": "unlock_reason",
+      "value": "解锁 Antumi"
+    },
+    {
+      "name": "unlock",
+      "value": "解锁"
+    },
+    {
+      "name": "computers",
+      "value": "电脑"
+    },
+    {
+      "name": "offline_since",
+      "value": "离线，上次在线 %s"
+    },
+    {
+      "name": "never_online",
+      "value": "还没连上过"
+    },
+    {
+      "name": "switch_computer",
+      "value": "切换电脑"
+    },
+    {
+      "name": "provider",
+      "value": "服务商"
+    },
+    {
+      "name": "own_configuration",
+      "value": "沿用本机配置"
+    },
+    {
+      "name": "provider_unavailable",
+      "value": "服务商不可用，请检查电脑端设置"
+    },
+    {
+      "name": "configure_providers_on_computer",
+      "value": "可在电脑端的「设置 → 服务商」中添加或管理服务商。"
+    },
+    {
+      "name": "provider_switch_confirm",
+      "value": "更换服务商将重新启动 Agent 并接续聊天记录，是否继续？"
+    },
+    {
+      "name": "switch_provider",
+      "value": "更换服务商"
+    },
+    {
+      "name": "permission_mode",
+      "value": "权限模式"
+    },
+    {
+      "name": "model",
+      "value": "模型"
+    },
+    {
+      "name": "effort",
+      "value": "推理强度"
+    },
+    {
+      "name": "service_tier",
+      "value": "速度档"
+    },
+    {
+      "name": "follow_default",
+      "value": "跟随默认"
+    },
+    {
+      "name": "agent_default",
+      "value": "默认"
+    },
+    {
+      "name": "options",
+      "value": "选项"
+    },
+    {
+      "name": "options_busy",
+      "value": "回合进行中，结束后才能更换服务商。"
+    },
+    {
+      "name": "back",
+      "value": "返回"
+    },
+    {
+      "name": "current",
+      "value": "当前"
+    },
+    {
+      "name": "effort_none",
+      "value": "无"
+    },
+    {
+      "name": "effort_minimal",
+      "value": "最低"
+    },
+    {
+      "name": "effort_low",
+      "value": "低"
+    },
+    {
+      "name": "effort_medium",
+      "value": "中"
+    },
+    {
+      "name": "effort_high",
+      "value": "高"
+    },
+    {
+      "name": "effort_xhigh",
+      "value": "很高"
+    },
+    {
+      "name": "effort_max",
+      "value": "最高"
+    },
+    {
+      "name": "effort_ultra",
+      "value": "超高"
+    },
+    {
+      "name": "effort_persistent",
+      "value": "持续"
+    },
+    {
+      "name": "effort_persistent_hint",
+      "value": "持续工作，可能连续跑数小时，用量会很大"
+    },
+    {
+      "name": "new_conversation",
+      "value": "新会话"
+    },
+    {
+      "name": "new_worktree",
+      "value": "新 worktree"
+    },
+    {
+      "name": "worktree_hint",
+      "value": "在新分支上改，原目录不受影响"
+    },
+    {
+      "name": "worktrees_hint",
+      "value": "每个项目都在新分支上改，原目录不受影响"
+    },
+    {
+      "name": "agent",
+      "value": "Agent"
+    },
+    {
+      "name": "no_agents",
+      "value": "电脑上没有可用的 Agent。"
+    },
+    {
+      "name": "agents_unavailable",
+      "value": "暂时无法加载电脑上的 Agent，请重试。"
+    },
+    {
+      "name": "retry",
+      "value": "重试"
+    },
+    {
+      "name": "projects",
+      "value": "项目"
+    },
+    {
+      "name": "projects_hint",
+      "value": "可选多个。先选的是主项目，Agent 在它的目录里工作，其他的可以直接读写。"
+    },
+    {
+      "name": "primary_project_name",
+      "value": "%s · 主"
+    },
+    {
+      "name": "no_recent_projects",
+      "value": "电脑上还没有最近的项目。"
+    },
+    {
+      "name": "handoff",
+      "value": "移交"
+    },
+    {
+      "name": "hand_off_to",
+      "value": "移交给"
+    },
+    {
+      "name": "handoff_note_placeholder",
+      "value": "给新 Agent 的补充说明（可不填）"
+    },
+    {
+      "name": "handoff_hint",
+      "value": "新 Agent 会带着和 %s 的聊天记录，在同一个目录里接着做。"
+    },
+    {
+      "name": "no_other_agents",
+      "value": "电脑上没有其他可用的 Agent。"
+    },
+    {
+      "name": "stop_and_hand_off_confirm",
+      "value": "%1$s 还在工作。停下它，移交给 %2$s？"
+    },
+    {
+      "name": "stop_and_hand_off",
+      "value": "停下并移交"
+    },
+    {
+      "name": "hand_off_action",
+      "value": "换个 Agent 接着做"
+    },
+    {
+      "name": "new_task",
+      "value": "新建任务"
+    },
+    {
+      "name": "no_project_tasks",
+      "value": "这个项目里没有任务"
+    },
+    {
+      "name": "no_tasks",
+      "value": "没有任务"
+    },
+    {
+      "name": "task",
+      "value": "任务"
+    },
+    {
+      "name": "task_gone",
+      "value": "这个任务已被删除"
+    },
+    {
+      "name": "task_status_pending",
+      "value": "待开始"
+    },
+    {
+      "name": "task_status_running",
+      "value": "进行中"
+    },
+    {
+      "name": "task_status_review",
+      "value": "待验收"
+    },
+    {
+      "name": "task_status_done",
+      "value": "完成"
+    },
+    {
+      "name": "task_status_abandoned",
+      "value": "已放弃"
+    },
+    {
+      "name": "start_planning",
+      "value": "开始规划"
+    },
+    {
+      "name": "start_analysis",
+      "value": "开始分析"
+    },
+    {
+      "name": "execute_directly",
+      "value": "直接执行"
+    },
+    {
+      "name": "needs_repo",
+      "value": "在电脑上给这个任务选好项目后才能开始。"
+    },
+    {
+      "name": "needs_agent",
+      "value": "在电脑上指定执行者后才能开始。"
+    },
+    {
+      "name": "needs_dependencies",
+      "value": "依赖的任务验收后才能开始。"
+    },
+    {
+      "name": "planning_waits",
+      "value": "依赖的任务验收后才能执行，现在可以在会话里继续规划。"
+    },
+    {
+      "name": "open_conversation",
+      "value": "打开会话"
+    },
+    {
+      "name": "accept",
+      "value": "接受"
+    },
+    {
+      "name": "mark_done",
+      "value": "标记完成"
+    },
+    {
+      "name": "cancel_task",
+      "value": "取消任务"
+    },
+    {
+      "name": "cancel_task_confirm",
+      "value": "取消任务「%1$s」？%2$s聊天记录和 worktree 都保留，可以在电脑上重新打开。"
+    },
+    {
+      "name": "agent_will_stop",
+      "value": "Agent 会停下，"
+    },
+    {
+      "name": "task_title_placeholder",
+      "value": "要做什么？一句话就够"
+    },
+    {
+      "name": "task_details_placeholder",
+      "value": "补充详情（可选，支持 Markdown）"
+    },
+    {
+      "name": "create_task",
+      "value": "创建任务"
+    },
+    {
+      "name": "assignee",
+      "value": "执行者"
+    },
+    {
+      "name": "project",
+      "value": "项目"
+    },
+    {
+      "name": "add_image",
+      "value": "添加图片"
+    },
+    {
+      "name": "remove_image",
+      "value": "移除图片"
+    },
+    {
+      "name": "uploading",
+      "value": "正在上传"
+    },
+    {
+      "name": "send_now",
+      "value": "现在发送"
+    },
+    {
+      "name": "insert_now",
+      "value": "立刻插入"
+    },
+    {
+      "name": "insert_now_hint",
+      "value": "不等回合结束，现在就交给 Agent"
+    },
+    {
+      "name": "insert_placeholder",
+      "value": "发送排到回合结束后，或点「立刻插入」…"
+    },
+    {
+      "name": "pick_saved",
+      "value": "我的命令"
+    },
+    {
+      "name": "pick_skill",
+      "value": "技能"
+    },
+    {
+      "name": "pick_agent",
+      "value": "智能体"
+    },
+    {
+      "name": "pick_squad",
+      "value": "团队"
+    },
+    {
+      "name": "scan_hint",
+      "value": "在电脑上打开 Antumi 的 设置 → 手机 → 添加手机，扫它显示的二维码。"
+    },
+    {
+      "name": "scan_to_pair",
+      "value": "扫码配对"
+    },
+    {
+      "name": "or_paste",
+      "value": "或粘贴配对链接"
+    },
+    {
+      "name": "appearance",
+      "value": "外观"
+    },
+    {
+      "name": "theme",
+      "value": "主题"
+    },
+    {
+      "name": "theme_light",
+      "value": "浅色"
+    },
+    {
+      "name": "theme_dark",
+      "value": "深色"
+    },
+    {
+      "name": "theme_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "palette",
+      "value": "配色"
+    },
+    {
+      "name": "palette_terracotta",
+      "value": "赤陶"
+    },
+    {
+      "name": "palette_indigo",
+      "value": "靛蓝"
+    },
+    {
+      "name": "palette_nord",
+      "value": "极夜"
+    },
+    {
+      "name": "palette_paper",
+      "value": "宣纸"
+    },
+    {
+      "name": "palette_catppuccin",
+      "value": "猫爪"
+    },
+    {
+      "name": "palette_terracotta_origin",
+      "value": "Antumi 的默认，中性灰阶配赤陶色"
+    },
+    {
+      "name": "palette_indigo_origin",
+      "value": "取自 Linear：冷灰和一点靛蓝"
+    },
+    {
+      "name": "palette_nord_origin",
+      "value": "取自 Nord：极地的蓝灰和霜色"
+    },
+    {
+      "name": "palette_paper_origin",
+      "value": "取自 Notion 和阅读器的暖纸色，配古铜"
+    },
+    {
+      "name": "palette_catppuccin_origin",
+      "value": "取自 Catppuccin：Latte 与 Mocha，配淡紫"
+    },
+    {
+      "name": "translation",
+      "value": "翻译"
+    },
+    {
+      "name": "translate_to",
+      "value": "翻译成"
+    },
+    {
+      "name": "translate_to_hint",
+      "value": "回复不是这种语言时，会出现「翻译」按钮。"
+    },
+    {
+      "name": "auto_translate",
+      "value": "自动翻译"
+    },
+    {
+      "name": "auto_translate_hint",
+      "value": "只翻译显示在屏幕上的回复，点「原文」查看原文。"
+    },
+    {
+      "name": "translate_unsupported",
+      "value": "这台电脑上的 Antumi 版本还不能给手机翻译，更新电脑上的 Antumi 后可用。"
+    },
+    {
+      "name": "translate_view_only",
+      "value": "这部手机只能查看，翻译要用电脑上的模型，在电脑上的 设置 → 手机 里改成「操作」后可用。"
+    },
+    {
+      "name": "translate",
+      "value": "翻译"
+    },
+    {
+      "name": "translating",
+      "value": "翻译中…"
+    },
+    {
+      "name": "show_original",
+      "value": "原文"
+    },
+    {
+      "name": "show_translation",
+      "value": "译文"
+    },
+    {
+      "name": "retry_translation",
+      "value": "重试翻译"
+    },
+    {
+      "name": "translated_by",
+      "value": "由 %s 翻译"
+    },
+    {
+      "name": "translated_by_default",
+      "value": "由这个 Agent 的默认模型翻译"
+    },
+    {
+      "name": "translate_failed",
+      "value": "没有拿到译文"
+    },
+    {
+      "name": "not_connected",
+      "value": "没连上电脑"
+    },
+    {
+      "name": "backdrop",
+      "value": "自定义背景"
+    },
+    {
+      "name": "backdrop_mode_hint",
+      "value": "关闭背景、选用渐变预设或手机上的图片。"
+    },
+    {
+      "name": "backdrop_mode_none",
+      "value": "关闭"
+    },
+    {
+      "name": "backdrop_mode_preset",
+      "value": "渐变预设"
+    },
+    {
+      "name": "backdrop_mode_image",
+      "value": "自定义图片"
+    },
+    {
+      "name": "backdrop_sea_glass",
+      "value": "Sea Glass"
+    },
+    {
+      "name": "backdrop_funky_fresh",
+      "value": "Funky Fresh"
+    },
+    {
+      "name": "backdrop_aurora",
+      "value": "极光紫蓝"
+    },
+    {
+      "name": "backdrop_sunset",
+      "value": "落日余晖"
+    },
+    {
+      "name": "backdrop_nebula",
+      "value": "静谧星云"
+    },
+    {
+      "name": "backdrop_forest",
+      "value": "深海森光"
+    },
+    {
+      "name": "backdrop_sea_glass_origin",
+      "value": "取自 Slack 的 Sea Glass 主题"
+    },
+    {
+      "name": "backdrop_funky_fresh_origin",
+      "value": "取自 Slack 的 Funky Fresh 主题"
+    },
+    {
+      "name": "backdrop_aurora_origin",
+      "value": "Antumi 内置渐变：极光般的紫蓝光晕"
+    },
+    {
+      "name": "backdrop_sunset_origin",
+      "value": "Antumi 内置渐变：落日般的暖色余晖"
+    },
+    {
+      "name": "backdrop_nebula_origin",
+      "value": "Antumi 内置渐变：静谧的星云色彩"
+    },
+    {
+      "name": "backdrop_forest_origin",
+      "value": "Antumi 内置渐变：深海与森林的微光"
+    },
+    {
+      "name": "backdrop_replace",
+      "value": "换一张图片"
+    },
+    {
+      "name": "backdrop_clear",
+      "value": "清除图片"
+    },
+    {
+      "name": "backdrop_fit",
+      "value": "填充模式"
+    },
+    {
+      "name": "backdrop_fit_cover",
+      "value": "铺满裁剪"
+    },
+    {
+      "name": "backdrop_fit_contain",
+      "value": "完整居中"
+    },
+    {
+      "name": "backdrop_opacity",
+      "value": "壁纸可见度"
+    },
+    {
+      "name": "backdrop_blur",
+      "value": "背景模糊度"
+    },
+    {
+      "name": "backdrop_surface",
+      "value": "界面底色浓度"
+    },
+    {
+      "name": "markdown_theme",
+      "value": "Markdown 主题"
+    },
+    {
+      "name": "markdown_theme_hint",
+      "value": "统一聊天回复的配色与装饰，字号和行距保持不变。"
+    },
+    {
+      "name": "markdown_theme_preview",
+      "value": "Markdown 主题预览"
+    },
+    {
+      "name": "markdown_theme_default",
+      "value": "默认"
+    },
+    {
+      "name": "markdown_theme_newsprint",
+      "value": "报刊"
+    },
+    {
+      "name": "markdown_theme_quiet",
+      "value": "静阅"
+    },
+    {
+      "name": "markdown_theme_sunset",
+      "value": "落日"
+    },
+    {
+      "name": "markdown_theme_ocean",
+      "value": "海盐"
+    },
+    {
+      "name": "markdown_theme_neon",
+      "value": "霓虹"
+    },
+    {
+      "name": "markdown_theme_default_description",
+      "value": "沿用界面配色，紧凑清晰。"
+    },
+    {
+      "name": "markdown_theme_newsprint_description",
+      "value": "字重层次与双线分节，鲜明的报刊风格。"
+    },
+    {
+      "name": "markdown_theme_quiet_description",
+      "value": "轻盈标题与柔和引用，安静而清晰。"
+    },
+    {
+      "name": "markdown_theme_sunset_description",
+      "value": "朱红标题与莓紫、金色点缀，像一本热烈的杂志。"
+    },
+    {
+      "name": "markdown_theme_ocean_description",
+      "value": "青绿标题与琥珀点缀，清透而鲜明。"
+    },
+    {
+      "name": "markdown_theme_neon_description",
+      "value": "亮粉标题与紫罗兰、电光青色，灵感大胆发光。"
+    },
+    {
+      "name": "customized_count",
+      "value": "本组有 %d 项自定义设置"
+    },
+    {
+      "name": "customized_none",
+      "value": "本组使用默认设置"
+    },
+    {
+      "name": "compare_defaults",
+      "value": "对比本组默认效果"
+    },
+    {
+      "name": "show_current",
+      "value": "返回当前效果"
+    },
+    {
+      "name": "comparing_defaults",
+      "value": "正在预览本组默认效果，已保存的设置不会改变。"
+    },
+    {
+      "name": "reset_group",
+      "value": "恢复本组默认"
+    },
+    {
+      "name": "markdown_theme_library",
+      "value": "我的主题"
+    },
+    {
+      "name": "markdown_theme_library_empty",
+      "value": "还没有自己的主题。可以基于当前主题新建一款，改名字、基础样式和点缀色。"
+    },
+    {
+      "name": "markdown_theme_create",
+      "value": "基于当前主题新建"
+    },
+    {
+      "name": "markdown_theme_new_name",
+      "value": "我的新主题"
+    },
+    {
+      "name": "markdown_theme_copy",
+      "value": "%s 副本"
+    },
+    {
+      "name": "markdown_theme_custom",
+      "value": "自定义主题"
+    },
+    {
+      "name": "markdown_theme_draft_hint",
+      "value": "正在实时预览草稿；保存后才会应用到聊天回复。"
+    },
+    {
+      "name": "markdown_theme_name",
+      "value": "主题名称"
+    },
+    {
+      "name": "markdown_theme_author",
+      "value": "作者"
+    },
+    {
+      "name": "markdown_theme_summary",
+      "value": "主题说明"
+    },
+    {
+      "name": "markdown_theme_base",
+      "value": "基础样式"
+    },
+    {
+      "name": "markdown_theme_primary",
+      "value": "自定义深浅点缀色"
+    },
+    {
+      "name": "markdown_theme_secondary",
+      "value": "自定义第二点缀色"
+    },
+    {
+      "name": "markdown_theme_invalid",
+      "value": "请检查主题名称和颜色：颜色写成 #RRGGBB，浅色和深色都要填。"
+    },
+    {
+      "name": "markdown_theme_save",
+      "value": "保存并使用"
+    },
+    {
+      "name": "markdown_theme_cancel",
+      "value": "取消编辑"
+    },
+    {
+      "name": "markdown_theme_saved",
+      "value": "主题已保存并应用。"
+    },
+    {
+      "name": "markdown_theme_library_full",
+      "value": "最多保存 %d 款主题，请先移除不再使用的主题。"
+    },
+    {
+      "name": "markdown_theme_remove",
+      "value": "移除"
+    },
+    {
+      "name": "markdown_theme_remove_confirm",
+      "value": "移除主题「%s」？正在使用时会回到默认主题。"
+    },
+    {
+      "name": "edit",
+      "value": "编辑"
+    },
+    {
+      "name": "section_waiting_label",
+      "value": "等你"
+    },
+    {
+      "name": "background_subagents",
+      "value": "%d 个子 Agent"
+    },
+    {
+      "name": "background_commands",
+      "value": "%d 个命令"
+    },
+    {
+      "name": "background_separator",
+      "value": "、"
+    },
+    {
+      "name": "background_out",
+      "value": "后台：%s"
+    },
+    {
+      "name": "background_running",
+      "value": "后台运行中：%s"
+    },
+    {
+      "name": "background_list_title",
+      "value": "后台运行中"
+    },
+    {
+      "name": "background_ran_for",
+      "value": "已运行 %s"
+    },
+    {
+      "name": "background_limit_in",
+      "value": "%s后到上限"
+    },
+    {
+      "name": "background_limit_at",
+      "value": "%s 到上限"
+    },
+    {
+      "name": "background_stop",
+      "value": "停止"
+    },
+    {
+      "name": "background_stopping",
+      "value": "正在停止…"
+    },
+    {
+      "name": "background_stop_named",
+      "value": "停止 %s"
+    },
+    {
+      "name": "todos_panel_title",
+      "value": "待办"
+    },
+    {
+      "name": "todos_all_finished",
+      "value": "都做完了"
+    },
+    {
+      "name": "todos_empty",
+      "value": "还没有待办。Agent 在回复里列出要你之后处理的事（上线前要做的、要和人对齐的、要你去验证的）时会记在这里，可以在电脑上添加。"
+    },
+    {
+      "name": "todos_needs_you",
+      "value": "需要你"
+    },
+    {
+      "name": "todos_agent_can_do",
+      "value": "Agent 可做"
+    },
+    {
+      "name": "todos_side_open",
+      "value": "未完成 %d"
+    },
+    {
+      "name": "todos_side_done",
+      "value": "已完成 %d"
+    },
+    {
+      "name": "todos_none_done",
+      "value": "还没有已完成的待办。"
+    },
+    {
+      "name": "todos_mark_done",
+      "value": "标成完成"
+    },
+    {
+      "name": "todos_mark_undone",
+      "value": "改回未完成"
+    },
+    {
+      "name": "tab_tasks",
+      "value": "任务"
+    },
+    {
+      "name": "review_note",
+      "value": "%d 个待验收"
+    },
+    {
+      "name": "show_fewer",
+      "value": "收起"
+    },
+    {
+      "name": "more_tasks",
+      "value": "还有 %d 个"
+    },
+    {
+      "name": "tasks_finished",
+      "value": "%d 个已完成"
+    },
+    {
+      "name": "tasks_closed",
+      "value": "%d 个已结束"
+    },
+    {
+      "name": "tab_conversations",
+      "value": "会话"
+    },
+    {
+      "name": "tab_me",
+      "value": "我的"
+    },
+    {
+      "name": "waiting_note",
+      "value": "%d 件等你"
+    },
+    {
+      "name": "state_working",
+      "value": "工作中"
+    },
+    {
+      "name": "state_done",
+      "value": "已完成"
+    },
+    {
+      "name": "state_failed",
+      "value": "失败"
+    },
+    {
+      "name": "exited_with",
+      "value": "异常退出，退出码 %d"
+    },
+    {
+      "name": "delegated_by",
+      "value": "由「%s」委派"
+    },
+    {
+      "name": "answer",
+      "value": "回答"
+    },
+    {
+      "name": "view_request",
+      "value": "查看"
+    },
+    {
+      "name": "more_rows",
+      "value": "还有 %d 条"
+    },
+    {
+      "name": "no_conversations_hint",
+      "value": "在电脑上的最近项目里开一个新会话。"
+    },
+    {
+      "name": "pair_new_computer",
+      "value": "配对新电脑"
+    },
+    {
+      "name": "waiting_on_you",
+      "value": "%d 件事等你"
+    },
+    {
+      "name": "needs_you_title",
+      "value": "等你 · %d"
+    },
+    {
+      "name": "tab_agents",
+      "value": "智能体"
+    },
+    {
+      "name": "agents_note",
+      "value": "%d 个"
+    },
+    {
+      "name": "agents_unsupported",
+      "value": "这台电脑的 Antumi 版本暂不支持在手机上查看智能体，请更新电脑端。"
+    },
+    {
+      "name": "loading_agents",
+      "value": "正在读取智能体…"
+    },
+    {
+      "name": "no_saved_agents",
+      "value": "电脑上还没有智能体"
+    },
+    {
+      "name": "routines",
+      "value": "定时任务"
+    },
+    {
+      "name": "direct_agents",
+      "value": "直接用 Agent"
+    },
+    {
+      "name": "direct_agents_note",
+      "value": "临时会话"
+    },
+    {
+      "name": "agent_waiting_many",
+      "value": "%d 处在等你"
+    },
+    {
+      "name": "state_idle",
+      "value": "空闲"
+    },
+    {
+      "name": "send_message",
+      "value": "发消息"
+    },
+    {
+      "name": "agent_home",
+      "value": "常驻会话"
+    },
+    {
+      "name": "agent_home_missing",
+      "value": "还没有常驻会话，在电脑上的智能体页打开。"
+    },
+    {
+      "name": "on_hands",
+      "value": "手上的事"
+    },
+    {
+      "name": "agent_work_unavailable",
+      "value": "读不到它的工作。"
+    },
+    {
+      "name": "agent_work_empty",
+      "value": "它手上还没有事。"
+    },
+    {
+      "name": "work_tasks",
+      "value": "任务"
+    },
+    {
+      "name": "work_threads",
+      "value": "聊天平台上的对话"
+    },
+    {
+      "name": "work_calls",
+      "value": "进行中的委派"
+    },
+    {
+      "name": "work_handed_out",
+      "value": "派出去的活"
+    },
+    {
+      "name": "work_runs",
+      "value": "定时任务最近的运行"
+    },
+    {
+      "name": "recent_done",
+      "value": "最近完成"
+    },
+    {
+      "name": "work_awaiting",
+      "value": "等你回复"
+    },
+    {
+      "name": "work_asked_by",
+      "value": "来自「%s」"
+    },
+    {
+      "name": "work_handed_out_to",
+      "value": "交给 %1$s · 来自「%2$s」"
+    },
+    {
+      "name": "handed_out_caller",
+      "value": "等它回答"
+    },
+    {
+      "name": "work_run_not_started",
+      "value": "没能开始"
+    },
+    {
+      "name": "work_run_skipped",
+      "value": "已跳过"
+    },
+    {
+      "name": "work_run_interrupted",
+      "value": "被中断"
+    },
+    {
+      "name": "delegation_queued",
+      "value": "排队中"
+    },
+    {
+      "name": "delegation_starting",
+      "value": "启动中"
+    },
+    {
+      "name": "run_waiting",
+      "value": "等待运行"
+    },
+    {
+      "name": "run_starting",
+      "value": "正在启动"
+    },
+    {
+      "name": "run_running",
+      "value": "运行中"
+    },
+    {
+      "name": "run_interrupted",
+      "value": "已中断"
+    },
+    {
+      "name": "run_awaiting",
+      "value": "等你处理"
+    },
+    {
+      "name": "run_skipped",
+      "value": "上一轮未结束，已跳过"
+    },
+    {
+      "name": "run_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "run_time",
+      "value": "%1$d年%2$d月%3$d日 %4$s"
+    },
+    {
+      "name": "routine_conversation_archived",
+      "value": "会话已归档，恢复后可以续跑"
+    },
+    {
+      "name": "routine_new",
+      "value": "每次新建会话"
+    },
+    {
+      "name": "routine_reuse",
+      "value": "同一会话续跑"
+    },
+    {
+      "name": "routine_run_once",
+      "value": "立即运行一次"
+    },
+    {
+      "name": "routine_unavailable",
+      "value": "找不到这条定时任务"
+    },
+    {
+      "name": "routine_loading_runs",
+      "value": "正在加载运行记录…"
+    },
+    {
+      "name": "routine_runs_failed",
+      "value": "无法加载运行记录"
+    },
+    {
+      "name": "routine_no_runs",
+      "value": "还没有运行记录"
+    },
+    {
+      "name": "routine_run_history",
+      "value": "运行记录"
+    },
+    {
+      "name": "routine_earlier_runs",
+      "value": "更早的运行"
+    },
+    {
+      "name": "routine_run_result",
+      "value": "运行结果"
+    },
+    {
+      "name": "agent_mode_ask",
+      "value": "逐项确认"
+    },
+    {
+      "name": "agent_mode_acceptedits",
+      "value": "自动改文件"
+    },
+    {
+      "name": "agent_mode_auto",
+      "value": "自动判断"
+    },
+    {
+      "name": "agent_mode_bypass",
+      "value": "全部放行"
+    },
+    {
+      "name": "todos_agent_only",
+      "value": "· Agent 可做 %d"
+    },
+    {
+      "name": "todo_hand_over_ask",
+      "value": "请处理这一项待办，做完后在待办里把它勾掉。"
+    },
+    {
+      "name": "options_managed",
+      "value": "权限模式、模型和推理强度由它所属的任务或团队决定。"
+    },
+    {
+      "name": "options_team_model",
+      "value": "模型和推理强度由团队决定；这里换的权限模式只对它这次运行生效。"
+    },
+    {
+      "name": "options_updating",
+      "value": "正在更新…"
+    },
+    {
+      "name": "options_after_turn",
+      "value": "模型和推理强度在回合结束后才能更改。"
+    },
+    {
+      "name": "context_use_value",
+      "value": "上下文 %s"
+    },
+    {
+      "name": "command_cut",
+      "value": "共 %d 行，没显示完"
+    },
+    {
+      "name": "todo_hand_over",
+      "value": "交给 Agent"
+    },
+    {
+      "name": "todo_hand_over_item",
+      "value": "交给 Agent：%s"
+    },
+    {
+      "name": "todos_view_only",
+      "value": "这部手机只能查看，不能勾选。"
+    },
+    {
+      "name": "todos_edit_on_computer",
+      "value": "添加、修改和删除在电脑上进行。"
+    },
+    {
+      "name": "todos_none_left",
+      "value": "没有待办了。"
+    },
+    {
+      "name": "todo_group_mark_undone",
+      "value": "把「%s」整组改回未完成"
+    },
+    {
+      "name": "background_none",
+      "value": "后台没有在运行的了。"
+    },
+    {
+      "name": "background_chip",
+      "value": "后台"
+    },
+    {
+      "name": "steps_title",
+      "value": "步骤"
+    },
+    {
+      "name": "steps_chip_label",
+      "value": "步骤 %1$d/%2$d"
+    },
+    {
+      "name": "steps_chip_step",
+      "value": "步骤 %1$d/%2$d，当前步骤：%3$s"
+    },
+    {
+      "name": "chip_model",
+      "value": "模型"
+    },
+    {
+      "name": "chip_mode",
+      "value": "权限"
+    },
+    {
+      "name": "chip_effort",
+      "value": "强度"
+    },
+    {
+      "name": "chip_speed",
+      "value": "速度"
+    },
+    {
+      "name": "mode_desc_claude_ask",
+      "value": "改文件、运行命令前都先问你"
+    },
+    {
+      "name": "mode_desc_claude_acceptedits",
+      "value": "改文件不再问，运行命令仍会问"
+    },
+    {
+      "name": "mode_desc_claude_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_claude_auto",
+      "value": "由模型判断哪些操作要先问你"
+    },
+    {
+      "name": "mode_desc_claude_bypass",
+      "value": "什么都不问，也不受限制"
+    },
+    {
+      "name": "mode_desc_codex_ask",
+      "value": "每一步都先问你"
+    },
+    {
+      "name": "mode_desc_codex_acceptedits",
+      "value": "在项目里自由修改，越界时才问"
+    },
+    {
+      "name": "mode_desc_codex_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_codex_readonly",
+      "value": "只能读，不能修改文件"
+    },
+    {
+      "name": "mode_desc_codex_bypass",
+      "value": "什么都不问，也不受沙箱限制"
+    },
+    {
+      "name": "mode_desc_cursor_ask",
+      "value": "Cursor 原生 Agent 模式，审批按 CLI 提供的选项处理"
+    },
+    {
+      "name": "mode_desc_cursor_plan",
+      "value": "先探索代码并制定计划，确认后执行"
+    },
+    {
+      "name": "mode_desc_cursor_auto",
+      "value": "Cursor 的分类器自动放行安全的工具调用，其余仍会询问（Cursor CLI --auto-review）；切换会重启会话进程"
+    },
+    {
+      "name": "mode_desc_cursor_readonly",
+      "value": "Cursor 原生 Ask 模式，用于提问和理解代码"
+    },
+    {
+      "name": "mode_desc_cursor_bypass",
+      "value": "工具调用不再询问，明确禁止的除外（Cursor CLI --force）；切换会重启会话进程"
+    },
+    {
+      "name": "mode_desc_opencode_ask",
+      "value": "OpenCode 的 Build agent，按你的 OpenCode 权限配置执行（默认什么都不问）"
+    },
+    {
+      "name": "mode_desc_opencode_acceptedits",
+      "value": "在项目里自由修改、运行命令；项目外的操作直接拒绝，不会停下来问"
+    },
+    {
+      "name": "mode_desc_opencode_plan",
+      "value": "探索代码、制定计划，不修改文件"
+    },
+    {
+      "name": "mode_desc_opencode_readonly",
+      "value": "只能读，不能修改文件；运行命令前先问你"
+    },
+    {
+      "name": "mode_desc_opencode_bypass",
+      "value": "什么都不问，不管你的 OpenCode 权限配置"
+    },
+    {
+      "name": "mode_desc_pi_ask",
+      "value": "Pi 原本的工作方式：所有工具直接运行，不会停下来问"
+    },
+    {
+      "name": "mode_desc_pi_acceptedits",
+      "value": "在项目里自由修改、运行命令；改项目外的文件直接拒绝，不会停下来问"
+    },
+    {
+      "name": "mode_desc_pi_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_pi_readonly",
+      "value": "只能读和搜索文件；改文件和会改东西的命令直接拒绝，不会问"
+    },
+    {
+      "name": "mode_desc_pi_bypass",
+      "value": "和默认一样，什么都不问，项目外也照样改"
+    },
+    {
+      "name": "mode_desc_dsh_ask",
+      "value": "在项目沙箱内编辑和运行命令；扩大权限前先问你"
+    },
+    {
+      "name": "mode_desc_dsh_workspace_write",
+      "value": "在项目沙箱内编辑和运行命令；扩大权限前先问你"
+    },
+    {
+      "name": "mode_desc_dsh_auto",
+      "value": "由 DeepSeek Harness 自动审查工具操作"
+    },
+    {
+      "name": "mode_desc_dsh_acceptedits",
+      "value": "在项目里编辑和运行命令；越界操作直接拒绝，不会停下来问"
+    },
+    {
+      "name": "mode_desc_dsh_plan",
+      "value": "只读探索并提交计划，你批准后才执行"
+    },
+    {
+      "name": "mode_desc_dsh_readonly",
+      "value": "只读和搜索文件，拒绝修改及有副作用的工具"
+    },
+    {
+      "name": "mode_desc_dsh_read_only",
+      "value": "只读和搜索文件，拒绝修改及有副作用的工具"
+    },
+    {
+      "name": "mode_desc_dsh_bypass",
+      "value": "不限制文件访问，也不请求工具审批"
+    },
+    {
+      "name": "mode_desc_dsh_danger_full_access",
+      "value": "不限制文件访问，也不请求工具审批"
+    },
+    {
+      "name": "mode_desc_antigravity_ask",
+      "value": "按权限设置执行，改文件、运行命令前先问你"
+    },
+    {
+      "name": "mode_desc_antigravity_acceptedits",
+      "value": "直接批准工作区内的文件修改，其他操作仍会问"
+    },
+    {
+      "name": "mode_desc_antigravity_plan",
+      "value": "先分析并制定执行计划，再开始动手"
+    },
+    {
+      "name": "mode_desc_antigravity_auto",
+      "value": "自动批准文件修改和安全命令，不可逆操作前先问你"
+    },
+    {
+      "name": "mode_desc_antigravity_bypass",
+      "value": "所有工具直接运行，不再询问"
+    },
+    {
+      "name": "mode_desc_zcode_ask",
+      "value": "每次修改文件或运行有风险的命令前先问你"
+    },
+    {
+      "name": "mode_desc_zcode_acceptedits",
+      "value": "直接修改项目里的文件，其他操作仍会询问"
+    },
+    {
+      "name": "mode_desc_zcode_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_zcode_auto",
+      "value": "自己往下做，有风险时才问你"
+    },
+    {
+      "name": "mode_desc_zcode_readonly",
+      "value": "只能读，不能修改文件；运行有风险的命令前先问你"
+    },
+    {
+      "name": "mode_desc_zcode_bypass",
+      "value": "修改和运行命令都不再询问"
+    },
+    {
+      "name": "mode_desc_kimi_ask",
+      "value": "按 Kimi Code 的手动审批规则执行"
+    },
+    {
+      "name": "mode_desc_kimi_plan",
+      "value": "探索代码、制定计划，确认后再修改"
+    },
+    {
+      "name": "mode_desc_kimi_auto",
+      "value": "由 Kimi Code 自动批准安全操作，其他操作仍会询问"
+    },
+    {
+      "name": "mode_desc_kimi_bypass",
+      "value": "所有工具直接运行，不再询问"
+    },
+    {
+      "name": "mode_desc_gemini_ask",
+      "value": "需要授权的工具运行前询问"
+    },
+    {
+      "name": "mode_desc_gemini_acceptedits",
+      "value": "自动批准文件编辑，其他工具仍可能询问"
+    },
+    {
+      "name": "mode_desc_gemini_plan",
+      "value": "探索代码、制定计划，确认后再修改"
+    },
+    {
+      "name": "mode_desc_gemini_bypass",
+      "value": "所有工具直接运行，不再询问"
+    },
+    {
+      "name": "mode_desc_codebuddy_ask",
+      "value": "每个工具第一次使用前先问你"
+    },
+    {
+      "name": "mode_desc_codebuddy_acceptedits",
+      "value": "改文件不再问，其他操作仍会问"
+    },
+    {
+      "name": "mode_desc_codebuddy_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_codebuddy_auto",
+      "value": "由 AI 审查每个操作并直接放行或拦下，不再问你"
+    },
+    {
+      "name": "mode_desc_codebuddy_dontask",
+      "value": "直接拒绝需要审批的操作，不弹出确认"
+    },
+    {
+      "name": "mode_desc_codebuddy_fullaccess",
+      "value": "跳过所有权限检查，包括危险命令的确认"
+    },
+    {
+      "name": "mode_desc_codebuddy_bypass",
+      "value": "危险命令仍可能需要确认"
+    },
+    {
+      "name": "mode_desc_codearts_ask",
+      "value": "码道自己的 Build：改文件不问，命令在它的沙箱里运行，有风险的先问你"
+    },
+    {
+      "name": "mode_desc_codearts_acceptedits",
+      "value": "在项目里自由修改、运行命令；项目外的操作和码道认为有风险的命令直接拒绝，不会停下来问"
+    },
+    {
+      "name": "mode_desc_codearts_plan",
+      "value": "读代码、给出计划；不修改文件，也不运行命令"
+    },
+    {
+      "name": "mode_desc_codearts_readonly",
+      "value": "只读文件、回答问题；不修改文件，也不运行命令"
+    },
+    {
+      "name": "mode_desc_codearts_bypass",
+      "value": "什么都不问；命令仍按码道的运行模式执行"
+    },
+    {
+      "name": "mode_desc_trae_acceptedits",
+      "value": "在项目里自由修改，越界时才问"
+    },
+    {
+      "name": "mode_desc_trae_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_trae_auto",
+      "value": "权限同工作区编辑，需要确认的操作交给 AI 审查"
+    },
+    {
+      "name": "mode_desc_trae_bypass",
+      "value": "什么都不问，也不受沙箱限制"
+    },
+    {
+      "name": "mode_desc_omp_ask",
+      "value": "读和搜索直接运行；改文件、会改东西的命令和其他工具先问你"
+    },
+    {
+      "name": "mode_desc_omp_acceptedits",
+      "value": "在项目里自由修改、运行命令；改项目外的文件直接拒绝，不会停下来问"
+    },
+    {
+      "name": "mode_desc_omp_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_omp_readonly",
+      "value": "只能读和搜索文件；改文件和会改东西的命令直接拒绝，不会问"
+    },
+    {
+      "name": "mode_desc_omp_bypass",
+      "value": "什么都不问，项目外也照样改"
+    },
+    {
+      "name": "mode_desc_hermes_ask",
+      "value": "编辑前与危险命令前询问"
+    },
+    {
+      "name": "mode_desc_hermes_acceptedits",
+      "value": "工作区与临时目录的编辑自动放行，敏感路径仍询问"
+    },
+    {
+      "name": "mode_desc_hermes_auto",
+      "value": "本会话文件编辑自动放行，敏感路径与危险命令仍询问"
+    },
+    {
+      "name": "mode_desc_workbuddy_ask",
+      "value": "每个工具第一次使用前先问你"
+    },
+    {
+      "name": "mode_desc_workbuddy_acceptedits",
+      "value": "改文件不再问，其他操作仍会问"
+    },
+    {
+      "name": "mode_desc_workbuddy_plan",
+      "value": "只读代码、给出计划，你确认后才动手"
+    },
+    {
+      "name": "mode_desc_workbuddy_auto",
+      "value": "由 AI 审查每个操作并直接放行或拦下，不再问你"
+    },
+    {
+      "name": "mode_desc_workbuddy_dontask",
+      "value": "直接拒绝需要审批的操作，不弹出确认"
+    },
+    {
+      "name": "mode_desc_workbuddy_fullaccess",
+      "value": "跳过所有权限检查，包括危险命令的确认"
+    },
+    {
+      "name": "mode_desc_workbuddy_bypass",
+      "value": "危险命令仍可能需要确认"
+    },
+    {
+      "name": "mode_desc_mcode_ask",
+      "value": "按 MiniMax Code 的默认规则请求批准"
+    },
+    {
+      "name": "mode_desc_mcode_auto",
+      "value": "由 MiniMax Code 自动判断工具请求"
+    },
+    {
+      "name": "mode_desc_mcode_bypass",
+      "value": "运行工具时跳过审批"
+    },
+    {
+      "name": "mode_desc_qoder_ask",
+      "value": "按 Qoder 的默认规则在执行敏感工具前先询问"
+    },
+    {
+      "name": "mode_desc_qoder_acceptedits",
+      "value": "编辑文件不再询问，其他操作仍会询问"
+    },
+    {
+      "name": "mode_desc_qoder_auto",
+      "value": "由安全分类器自动放行或拦截工具调用"
+    },
+    {
+      "name": "mode_desc_qoder_bypass",
+      "value": "所有工具直接运行，不再询问"
+    },
+    {
+      "name": "mode_desc_qodercn_ask",
+      "value": "按 Qoder 的默认规则在执行敏感工具前先询问"
+    },
+    {
+      "name": "mode_desc_qodercn_acceptedits",
+      "value": "编辑文件不再询问，其他操作仍会询问"
+    },
+    {
+      "name": "mode_desc_qodercn_auto",
+      "value": "由安全分类器自动放行或拦截工具调用"
+    },
+    {
+      "name": "mode_desc_qodercn_bypass",
+      "value": "所有工具直接运行，不再询问"
+    },
+    {
+      "name": "mode_desc_kiro_ask",
+      "value": "修改文件或执行受限操作前先询问（Supervised）"
+    },
+    {
+      "name": "mode_desc_kiro_acceptedits",
+      "value": "自动批准文件修改与常规工具，受限操作仍遵循 Kiro 权限规则（Autopilot）"
+    },
+    {
+      "name": "mode_desc_doubao_ask",
+      "value": "运行工具前先询问"
+    },
+    {
+      "name": "mode_desc_doubao_auto",
+      "value": "命令和文件修改由豆包判断有风险时才询问，其他工具运行前询问"
+    },
+    {
+      "name": "mode_desc_doubao_bypass",
+      "value": "运行工具时跳过审批"
+    },
+    {
+      "name": "mode_desc_raccoon_ask",
+      "value": "在项目里工作，访问项目以外的文件或执行危险命令前先询问"
+    },
+    {
+      "name": "mode_desc_raccoon_auto",
+      "value": "可访问任何文件，执行危险命令前仍先询问"
+    },
+    {
+      "name": "mode_desc_raccoon_bypass",
+      "value": "跳过所有权限检查"
+    },
+    {
+      "name": "mode_desc_openclaw_ask",
+      "value": "沿用 OpenClaw 的工具权限。仅当 Gateway 请求批准命令时才询问"
+    },
+    {
+      "name": "what_to_do",
+      "value": "要做什么…"
+    },
+    {
+      "name": "start",
+      "value": "开始"
+    },
+    {
+      "name": "start_way",
+      "value": "开始方式"
+    },
+    {
+      "name": "plan_first",
+      "value": "先规划"
+    },
+    {
+      "name": "plan_first_hint",
+      "value": "先出计划，你确认后再改代码"
+    },
+    {
+      "name": "run_directly_hint",
+      "value": "按所选权限直接开始"
+    },
+    {
+      "name": "syncing_permission_mode",
+      "value": "正在同步默认权限模式…"
+    },
+    {
+      "name": "default_permission_fallback",
+      "value": "默认「%1$s」暂不被 %2$s 支持，已采用「%3$s」"
+    },
+    {
+      "name": "default_permission_fallback_with_description",
+      "value": "默认「%1$s」暂不被 %2$s 支持，已采用「%3$s」：%4$s"
+    },
+    {
+      "name": "worktree_needs_git",
+      "value": "选中的项目都是 Git 仓库才能新建 worktree"
+    },
+    {
+      "name": "image_name",
+      "value": "图片"
+    },
+    {
+      "name": "chip_status",
+      "value": "状态"
+    },
+    {
+      "name": "task_conversation",
+      "value": "会话"
+    },
+    {
+      "name": "task_analysis",
+      "value": "分析会话"
+    },
+    {
+      "name": "task_details",
+      "value": "说明"
+    },
+    {
+      "name": "more_actions",
+      "value": "更多操作"
+    },
+    {
+      "name": "send_back",
+      "value": "打回"
+    },
+    {
+      "name": "send_back_placeholder",
+      "value": "要它改什么？这句话会发给任务的会话"
+    },
+    {
+      "name": "agent_mode_plan",
+      "value": "规划"
+    },
+    {
+      "name": "agent_mode_readonly",
+      "value": "只读"
+    },
+    {
+      "name": "team_member",
+      "value": "团队成员"
+    },
+    {
+      "name": "group_member",
+      "value": "群聊成员"
+    },
+    {
+      "name": "filter_all",
+      "value": "全部"
+    },
+    {
+      "name": "filter_by_project",
+      "value": "按项目筛选"
+    },
+    {
+      "name": "clear_project_filter",
+      "value": "清除项目筛选"
+    },
+    {
+      "name": "search_conversations",
+      "value": "搜索会话"
+    },
+    {
+      "name": "search_conversations_placeholder",
+      "value": "标题、项目或聊天内容"
+    },
+    {
+      "name": "clear_search",
+      "value": "清空搜索"
+    },
+    {
+      "name": "searching_conversations",
+      "value": "正在搜索聊天内容…"
+    },
+    {
+      "name": "search_conversations_failed",
+      "value": "聊天内容搜索失败"
+    },
+    {
+      "name": "search_offline",
+      "value": "连接电脑后可搜索聊天内容"
+    },
+    {
+      "name": "no_search_matches",
+      "value": "没有匹配的会话"
+    },
+    {
+      "name": "no_project_conversations",
+      "value": "这个项目里没有会话"
+    },
+    {
+      "name": "archive_conversation",
+      "value": "归档会话"
+    },
+    {
+      "name": "delete_conversation",
+      "value": "删除会话"
+    },
+    {
+      "name": "delete_conversation_confirm",
+      "value": "删除「%s」及其聊天记录？关联的委派会话也会删除，正在运行的 Agent 会停止。项目文件和 worktree 保留。此操作无法撤销。"
+    },
+    {
+      "name": "archive_when_idle",
+      "value": "本轮结束后才能归档"
+    },
+    {
+      "name": "archived_conversation",
+      "value": "已归档「%s」"
+    },
+    {
+      "name": "undo",
+      "value": "撤销"
+    },
+    {
+      "name": "delegations",
+      "value": "委派"
+    },
+    {
+      "name": "delegations_unavailable",
+      "value": "电脑端暂不支持查看委派，请更新电脑端。"
+    },
+    {
+      "name": "delegations_loading",
+      "value": "正在读取委派…"
+    },
+    {
+      "name": "delegations_none",
+      "value": "还没有委派"
+    },
+    {
+      "name": "delegation_details",
+      "value": "详情"
+    },
+    {
+      "name": "delegation_task",
+      "value": "委派任务"
+    },
+    {
+      "name": "delegation_result",
+      "value": "结果"
+    },
+    {
+      "name": "delegation_progress_for",
+      "value": "查看%s的进度"
+    },
+    {
+      "name": "delegation_wait_parent",
+      "value": "等主会话本轮结束"
+    },
+    {
+      "name": "delegation_wait_writer",
+      "value": "等其他成员完成修改"
+    },
+    {
+      "name": "delegation_wait_capacity",
+      "value": "等可用运行名额"
+    },
+    {
+      "name": "delegation_not_started",
+      "value": "成员会话尚未启动"
+    },
+    {
+      "name": "back_to_caller",
+      "value": "回到发起委派的会话"
+    },
+    {
+      "name": "delivered_completed",
+      "value": "已完成"
+    },
+    {
+      "name": "delivered_failed",
+      "value": "失败"
+    },
+    {
+      "name": "delivered_cancelled",
+      "value": "已取消"
+    },
+    {
+      "name": "delivered_review",
+      "value": "待验收"
+    },
+    {
+      "name": "delegation_received",
+      "value": "收到委派结果"
+    },
+    {
+      "name": "delegations_received",
+      "value": "收到 %d 个委派结果"
+    },
+    {
+      "name": "questions_received",
+      "value": "收到委派成员的提问"
+    },
+    {
+      "name": "questions_received_many",
+      "value": "收到 %d 个提问"
+    },
+    {
+      "name": "answer_below",
+      "value": "在输入框上方回答"
+    },
+    {
+      "name": "answer_in_place",
+      "value": "替主会话回答…"
+    },
+    {
+      "name": "waiter_approval",
+      "value": "「%s」在等你确认"
+    },
+    {
+      "name": "waiter_question",
+      "value": "「%s」在问你"
+    },
+    {
+      "name": "review_back",
+      "value": "「%s」交回了任务，等你验收"
+    },
+    {
+      "name": "open_task",
+      "value": "打开任务"
+    },
+    {
+      "name": "add_attachment",
+      "value": "添加附件"
+    },
+    {
+      "name": "photos",
+      "value": "照片"
+    },
+    {
+      "name": "photos_hint",
+      "value": "从相册选择图片"
+    },
+    {
+      "name": "files",
+      "value": "文件"
+    },
+    {
+      "name": "files_hint",
+      "value": "选择文档、压缩包等任意文件"
+    },
+    {
+      "name": "file_name",
+      "value": "文件"
+    },
+    {
+      "name": "file_pick_failed",
+      "value": "无法读取所选文件"
+    },
+    {
+      "name": "file_too_large",
+      "value": "文件不能超过 %s"
+    },
+    {
+      "name": "remove_file",
+      "value": "移除文件"
+    },
+    {
+      "name": "draft_files_full",
+      "value": "一条消息最多添加 %d 个文件。"
+    }
+  ]
+}

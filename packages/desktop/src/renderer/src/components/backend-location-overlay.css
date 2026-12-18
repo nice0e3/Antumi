@@ -1,0 +1,181 @@
+/* The page under a switch of the running backend: the old one still answers, but what it shows
+   is about to be another place's, so the page steps aside until the new one takes over. The
+   scene is the wait — 软陶 on a swing strung from a bar between two trees, and of all of it
+   only the swing moves. Wood and rope read in the accent's terracotta, the trees in the
+   palette's green; both hold in dark mode. */
+
+.backend-location-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  animation: backend-location-overlay-fade 160ms ease-out;
+}
+.backend-location-overlay-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--text);
+  animation: backend-location-overlay-rise 240ms ease-out;
+}
+.backend-location-overlay-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The scene: two tall trees, a bar between their trunks, the swing hung from its middle. */
+.backend-location-overlay-scene {
+  position: relative;
+  width: 320px;
+  height: 240px;
+  margin-bottom: 4px;
+}
+.backend-location-overlay-branch {
+  position: absolute;
+  left: 46px;
+  top: 104px;
+  width: 228px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.backend-location-overlay-tree {
+  position: absolute;
+  bottom: 0;
+  width: 92px;
+  height: 210px;
+}
+.backend-location-overlay-tree-left { left: 0; }
+.backend-location-overlay-tree-right { right: 0; }
+/* The crown: a light-green mass behind, a darker one in front with two side lobes —
+   a full, fluffy silhouette with a pale rim for depth, wider than the trunk below. */
+.backend-location-overlay-crown {
+  position: absolute;
+  left: -8px;
+  top: 6px;
+  width: 108px;
+  height: 60px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--project-green) 86%, var(--bg));
+}
+.backend-location-overlay-canopy {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  width: 84px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--project-green);
+}
+.backend-location-overlay-canopy::before,
+.backend-location-overlay-canopy::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--project-green);
+}
+.backend-location-overlay-canopy::before {
+  left: -22px;
+}
+.backend-location-overlay-canopy::after {
+  right: -22px;
+}
+.backend-location-overlay-trunk {
+  position: absolute;
+  left: 35px;
+  bottom: 0;
+  width: 22px;
+  height: 150px;
+  border-radius: 8px;
+  background: var(--accent);
+}
+.backend-location-overlay-ground {
+  position: absolute;
+  left: 110px;
+  bottom: -2px;
+  width: 100px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--fill-2);
+}
+
+/* What swings: the ropes, the seat and 软陶 on it, all turning about the bar it hangs
+   from. A swing goes toward the viewer and away, not left and right, so the sway is a
+   breath of scale — wider and shorter at the ends of the arc, true at the bottom of it. */
+.backend-location-overlay-swing {
+  position: absolute;
+  left: 124px;
+  top: 107px;
+  width: 72px;
+  height: 106px;
+  transform-origin: 50% 0;
+  animation: backend-location-overlay-sway 2.4s ease-in-out infinite;
+}
+.backend-location-overlay-rope {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 100px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.backend-location-overlay-rope-left { left: 8px; }
+.backend-location-overlay-rope-right { right: 8px; }
+.backend-location-overlay-seat {
+  position: absolute;
+  top: 96px;
+  left: 0;
+  width: 72px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+.backend-location-overlay-swing > .pet-art {
+  position: absolute;
+  top: 29px;
+  left: 0;
+  width: 72px;
+  height: 72px;
+}
+@keyframes backend-location-overlay-sway {
+  0% {
+    transform: scale(1.06, 0.93);
+  }
+  25% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.96, 0.93);
+  }
+  75% {
+    transform: scale(1, 1);
+  }
+  100% {
+    transform: scale(1.06, 0.93);
+  }
+}
+@keyframes backend-location-overlay-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes backend-location-overlay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backend-location-overlay,
+  .backend-location-overlay-body,
+  .backend-location-overlay-swing {
+    animation: none;
+  }
+}

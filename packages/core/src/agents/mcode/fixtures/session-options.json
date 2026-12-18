@@ -1,0 +1,74 @@
+{
+  "modes": {
+    "currentModeId": "default",
+    "availableModes": [
+      {
+        "id": "default",
+        "name": "Default",
+        "description": "Work normally with the configured tools and permission policy."
+      },
+      {
+        "id": "plan",
+        "name": "Plan",
+        "description": "Research and prepare an implementation plan before making changes."
+      }
+    ]
+  },
+  "configOptions": [
+    {
+      "type": "select",
+      "id": "permissionMode",
+      "name": "Permission mode",
+      "description": "Controls how MiniMax Code handles tool permission requests in this process.",
+      "category": "_permission",
+      "currentValue": "auto",
+      "options": [
+        {
+          "value": "default",
+          "name": "Ask"
+        },
+        {
+          "value": "auto",
+          "name": "Auto"
+        },
+        {
+          "value": "bypassPermissions",
+          "name": "Full access"
+        }
+      ],
+      "_meta": {
+        "minimax-code/scope": "process"
+      }
+    },
+    {
+      "type": "select",
+      "id": "model",
+      "name": "Model",
+      "description": "Selects the model used by subsequent turns in this Session.",
+      "category": "model",
+      "currentValue": "m:custom_provider%3Afixture:echo:v:thinking",
+      "options": [
+        {
+          "value": "m:minimax:MiniMax-M3.1-Flash:v:",
+          "name": "M3.1-Flash"
+        },
+        {
+          "value": "m:minimax:MiniMax-M3.1-Flash:v:thinking",
+          "name": "M3.1-Flash · thinking"
+        },
+        {
+          "value": "m:minimax:MiniMax-M3:v:",
+          "name": "M3"
+        },
+        {
+          "value": "m:minimax:MiniMax-M3:v:thinking",
+          "name": "M3 · thinking"
+        },
+        {
+          "value": "m:custom_provider%3Afixture:echo:v:thinking",
+          "name": "echo · thinking"
+        }
+      ]
+    }
+  ]
+}

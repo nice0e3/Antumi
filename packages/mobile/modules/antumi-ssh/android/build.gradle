@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.antumi.ssh'
+version = '1.0.0'
+
+android {
+  namespace 'app.antumi.ssh'
+
+  defaultConfig {
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  implementation 'com.github.mwiede:jsch:0.2.25'
+  implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.apache.sshd:sshd-core:2.15.0'
+  testImplementation 'org.slf4j:slf4j-nop:2.0.16'
+}

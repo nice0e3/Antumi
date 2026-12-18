@@ -1,0 +1,62 @@
+/* A team card draws its roster as a small chart: the leader on top, a line down to each member. */
+.squad-cards.squad-org-list { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); }
+.squad-org-list .squad-card { min-height: 320px; }
+.squad-org-list .squad-card-top { justify-content: center; }
+.squad-org-list .squad-card-name { flex: none; max-width: 100%; font-size: 16px; }
+.squad-org-list .squad-card-description { text-align: center; }
+.squad-org-list .squad-card-foot { justify-content: center; }
+.squad-org { --org-line: color-mix(in srgb, var(--text-3) 55%, transparent); display: flex; flex-direction: column; align-items: center; }
+.squad-org-seat { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.squad-org-face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: var(--fill); color: var(--text-muted); }
+.squad-org-face > .agent-avatar { width: 34px; height: 34px; }
+.squad-org-face svg { width: 18px; height: 18px; }
+.squad-org-seat[data-lead] .squad-org-face { width: 56px; height: 56px; border-radius: var(--radius-lg); background: var(--accent-bg); }
+.squad-org-seat[data-lead] .squad-org-face > .agent-avatar { width: 48px; height: 48px; }
+.squad-org-name { max-width: 100%; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.squad-org-seat[data-lead] .squad-org-name { color: var(--text); font-weight: 600; }
+.squad-org-more { font-size: 12px; font-variant-numeric: tabular-nums; }
+.squad-org-stem { width: 1px; height: 12px; background: var(--org-line); }
+/* Each member reaches up to a bar across the row: its own stretch of it, and a drop to its face. */
+.squad-org-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.squad-org-row > * { position: relative; padding-top: 16px; }
+.squad-org-row > *::before { content: ''; position: absolute; top: 0; left: 0; right: 0; border-top: 1px solid var(--org-line); }
+.squad-org-row > :first-child::before { left: 50%; }
+.squad-org-row > :last-child::before { right: 50%; }
+.squad-org-row > :only-child::before { display: none; }
+.squad-org-row > *::after { content: ''; position: absolute; top: 0; left: 50%; height: 16px; border-left: 1px solid var(--org-line); }
+
+/* In the editor each seat is a button to pick: a slot carries the lines, the button sits in it. */
+.squad-org-slot { display: flex; justify-content: center; min-width: 0; }
+.squad-chart { gap: 0; padding: 8px 0 4px; }
+.squad-chart .squad-org-row { grid-auto-columns: minmax(0, 120px); justify-content: center; }
+.squad-chart .squad-org-row > .squad-org-slot { padding-inline: 4px; }
+.squad-chart-seat, .squad-chart-add { width: 100%; max-width: 112px; padding: 10px 8px 8px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); font: inherit; transition: border-color 120ms, background-color 120ms; }
+button.squad-chart-seat, .squad-chart-add { cursor: pointer; }
+.squad-chart-seat[data-lead] { max-width: 136px; }
+button.squad-chart-seat:hover:not(:disabled), .squad-chart-add:hover:not(:disabled) { border-color: var(--border-2); background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
+.squad-chart-seat[aria-pressed='true'] { border-color: var(--accent); }
+.squad-chart-seat[data-flagged] { border-color: var(--danger); }
+.squad-chart-seat:focus-visible, .squad-chart-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.squad-chart-add { border-style: dashed; border-color: var(--border-2); background: transparent; color: var(--text-muted); }
+.squad-chart-add:disabled { cursor: default; opacity: 0.5; }
+.squad-chart-add .squad-org-face { border-radius: 50%; background: var(--fill-2); }
+.squad-chart-add .squad-org-face svg { width: 16px; height: 16px; }
+.squad-chart-seat .squad-tag { font-size: 12px; }
+.squad-seat-empty { margin: 4px 0 0; text-align: center; }
+.squad-seat-detail { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding: 12px 16px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.squad-seat-detail-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.squad-seat-fields { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+
+/* The name is short and the line under it is long: side by side, wrapping when the page is narrow. */
+.squad-fields-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.squad-field-name { flex: 0 1 240px; }
+.squad-field-description { flex: 1 1 280px; }
+/* A logo or a drawn face needs no tile: the people carry their own backdrop, the clay none. */
+.squad-org-face:has(> .agent-mark), .squad-org-face:has(> .agent-avatar), .squad-org-seat[data-lead] .squad-org-face:has(> .agent-mark), .squad-org-seat[data-lead] .squad-org-face:has(> .agent-avatar) { background: none; }
+.squad-org-face > .agent-mark { width: 28px; height: 28px; }
+.squad-org-seat[data-lead] .squad-org-face > .agent-mark { width: 36px; height: 36px; }
+
+/* The bar stays in view, so saving or finishing is never below the fold. */
+.squad-editor-footer { position: sticky; bottom: 0; align-items: center; padding: 12px 0; background: var(--bg); }
+.squad-save-status { margin: 0; color: var(--text-3); font-size: 12px; text-align: right; }
+.squad-save-status[data-error] { color: var(--danger); }
