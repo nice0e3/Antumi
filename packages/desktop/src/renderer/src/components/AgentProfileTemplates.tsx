@@ -7,12 +7,12 @@ import { openConversationDraft, useCore } from '../core-store'
 import { useInstalledAgents } from '../installed-agents'
 import { usePreferences } from '../preferences'
 import { t } from '../i18n'
-import { BookIcon, BugIcon, ClockIcon, CloseIcon, DocumentIcon, FileChangesIcon, GlobeIcon, MergeIcon, PenLineIcon, PlusIcon, PulseIcon, SearchIcon, SparkIcon, WarningIcon } from './icons'
+import { BookIcon, BugIcon, ClockIcon, CloseIcon, CodeIcon, DocumentIcon, FileChangesIcon, GlobeIcon, ListIcon, MergeIcon, PenLineIcon, PlusIcon, PulseIcon, RotateRightIcon, SearchIcon, ShieldCheckIcon, SparkIcon, WarningIcon } from './icons'
 import { Segmented } from './SettingsControls'
 import { Spinner } from './Spinner'
 
-const ICONS = { explorer: <SearchIcon />, reviewer: <FileChangesIcon />, debugger: <BugIcon />, tester: <PulseIcon />, planner: <BookIcon />, researcher: <GlobeIcon />, polisher: <PenLineIcon />, weekly: <ClockIcon />, prSummary: <MergeIcon /> }
-const SCENE_LABEL = { all: 'AgentTemplates.sceneAll', develop: 'AgentTemplates.sceneDevelop', writing: 'AgentTemplates.sceneWriting', daily: 'AgentTemplates.sceneDaily' } as const
+const ICONS = { explorer: <SearchIcon />, reviewer: <FileChangesIcon />, debugger: <BugIcon />, tester: <PulseIcon />, planner: <BookIcon />, researcher: <GlobeIcon />, polisher: <PenLineIcon />, weekly: <ClockIcon />, prSummary: <MergeIcon />, pipelineLead: <ListIcon />, pipelineWorker: <CodeIcon />, pipelineFallback: <RotateRightIcon />, pipelinePlanner: <ListIcon />, pipelineAssembler: <MergeIcon />, pipelineReviewer: <ShieldCheckIcon /> }
+const SCENE_LABEL = { all: 'AgentTemplates.sceneAll', develop: 'AgentTemplates.sceneDevelop', writing: 'AgentTemplates.sceneWriting', daily: 'AgentTemplates.sceneDaily', pipeline: 'AgentTemplates.scenePipeline' } as const
 
 type Drafting = { state: 'idle' } | { state: 'asking' } | { state: 'failed'; failure: DraftFailure }
 

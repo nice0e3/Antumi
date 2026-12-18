@@ -2,12 +2,12 @@ import { z } from 'zod'
 import './squad-org.css'
 import { t, tr } from '../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { agentMode, forChannels, takesWork, AgentKind, SquadFields, SquadMember, squadMemberMode, squadTeamModes, type Squad, MAX_SQUAD_MEMBERS } from '@antumi/protocol'
+import { agentMode, forChannels, takesWork, AgentKind, SquadFields, SquadMember, squadMemberMode, type Squad, MAX_SQUAD_MEMBERS } from '@antumi/protocol'
 import { openConversationDraft, perform, selectSquad, useCore, useDiscussionPresetsSupported, useReadsByInstruction, useSquadMemberModesSupported, useSquadsSupported } from '../core-store'
 import { squadCopySeed } from '../configuration-copy'
 import { useInstalledAgents } from '../installed-agents'
 import { agentLabel, reasonText } from '../labels'
-import { defaultAddedMember, defaultSquadMembers, readOnlySeat, resolveSquadRoster, saveSquad, squadModeLabel, squadReadOnlyIssueText, squadSeatIssues } from '../squads'
+import { defaultAddedMember, defaultSquadMembers, readOnlySeat, resolveSquadRoster, saveSquad, squadModeLabel, squadReadOnlyIssueText, squadSeatIssues, teamMemberModes } from '../squads'
 import { AgentIcon, AgentsIcon, CopyIcon, PencilIcon, PlusIcon, SlidersIcon, SquadIcon } from './icons'
 import { ProfileAvatar } from './AgentAvatar'
 import { AgentsPageHeader } from './AgentsPageHeader'
@@ -307,7 +307,7 @@ function MemberEditor({ member, leader, agents, disabled, onChange, onLead, onRe
             {modesSupported && !leader && member.capability === 'develop' && <div className="squad-field">{tr('Squads.permissionMode', { value1: <MemberModePicker
                 agent={effectiveAgent} model={resolveModel(catalog, resolveEffectiveModelChoice({ model: effectiveModel ?? undefined }, agentDefaultModelChoice(effectiveAgent, modelProvider, agentDefaultModels, catalog))).model} onProvider={Boolean(provider)} loading={catalog === undefined}
                 value={member.permissionMode ?? undefined} size="field" placement="below" disabled={disabled}
-                offer={(modes) => modes.filter((mode) => squadTeamModes(true).includes(mode))}
+                offer={(modes) => teamMemberModes(effectiveAgent, modes)}
                 settle={(offered) => squadMemberMode({ agent: effectiveAgent, profile: profile ?? undefined, permissionMode: member.permissionMode && offered.includes(member.permissionMode) ? member.permissionMode : null }, offered)}
                 held={profile && agentMode(profile) ? (mode) => t('Squads.followsAgent', { mode: squadModeLabel(mode) }) : null}
                 onChange={(permissionMode) => onChange({ ...member, permissionMode })} /> })}</div>}

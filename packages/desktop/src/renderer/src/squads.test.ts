@@ -1,10 +1,10 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AgentProfile, Squad, SquadRun, Task, createRpcClient, type Conversation, type RpcConnection } from '@antumi/protocol'
+import { AgentProfile, Squad, SquadRun, Task, createRpcClient, startModes, type Conversation, type RpcConnection } from '@antumi/protocol'
 import { actionableItems, attentionCount, noticesBetween } from './attention'
 import { openAttentionItem, openConversationTarget, selectSquad, useCore } from './core-store'
-import { defaultAddedMember, defaultSquadMembers, readOnlySeat, rememberSquadMode, resolveSquadMembers, saveSquad, squadMemberModes, squadReadOnlyIssueText, squadSeatIssues } from './squads'
+import { defaultAddedMember, defaultSquadMembers, readOnlySeat, rememberSquadMode, resolveSquadMembers, saveSquad, squadMemberModes, squadReadOnlyIssueText, squadSeatIssues, teamMemberModes } from './squads'
 import { getLocale, setLocale } from './i18n'
 import { reasonText } from './labels'
 import { SquadLaunchDialog, launchSquadTask } from './components/SquadLaunchDialog'
@@ -432,6 +432,10 @@ describe('each developer in its own mode', () => {
     expect(squadMemberModes(team, { [careful.id]: careful }, () => null, () => false).map(({ member, mode }) => [member.name, mode])).toEqual([
       ['Claude', 'bypass'], ['Cursor', 'bypass'], ['Careful', 'acceptEdits']
     ])
+  })
+
+  it('offers a DSH developer its native presets in the common names a team member mode uses', () => {
+    expect(teamMemberModes('dsh', startModes('dsh', undefined))).toEqual(['ask', 'bypass'])
   })
 
   it('shows each developer\'s mode in place of the team\'s picker on a core that has them, and names none on start', () => {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { agentDescriptor, agentSupportsReadOnly, squadMemberMode, squadMemberOwnMode, squadReadOnlyIssues, startModes, type AgentKind, type ChatPermissionMode, type AgentProfile, type Squad, type SquadFields, type SquadMember, type SquadReadOnlyIssue, type SquadRun } from '@antumi/protocol'
+import { agentDescriptor, agentSupportsReadOnly, permissionModesForClient, squadMemberMode, squadMemberOwnMode, squadReadOnlyIssues, squadTeamModes, startModes, type AgentKind, type ChatPermissionMode, type AgentProfile, type Squad, type SquadFields, type SquadMember, type SquadReadOnlyIssue, type SquadRun } from '@antumi/protocol'
 import { perform, selectSquad, useCore } from './core-store'
 import { isPluginPanel } from './utility-panel-order'
 import { setPreference, usePreferences } from './preferences'
@@ -118,6 +118,12 @@ export function useSquadRuns(taskId: string): SquadRun[] {
 // to their role by their instructions (feature read-only-by-instruction); else a kind with no read-only mode.
 export function squadSeatIssues(squad: Pick<Squad, 'members' | 'leaderId'>, byInstruction: boolean): SquadReadOnlyIssue[] {
   return byInstruction ? [] : squadReadOnlyIssues(squad)
+}
+
+// The permission choices a team member editor can offer. A member's saved mode is a
+// delegation mode, so translate an agent's native presets (DSH) to those common names first.
+export function teamMemberModes(agent: AgentKind, modes: readonly ChatPermissionMode[]): ChatPermissionMode[] {
+  return permissionModesForClient(agent, modes, false).filter((mode) => squadTeamModes(true).includes(mode))
 }
 export function readOnlySeat(agent: AgentKind, byInstruction: boolean): boolean {
   return byInstruction || agentSupportsReadOnly(agent)
