@@ -69,7 +69,12 @@ export const AgentProfileFields = z.object({
   // Whether conversations running as this saved agent inherit platform coding rules when enabled
   // globally (feature coding-rules); left out means true. A writer that does not know the field
   // keeps what the agent has.
-  inheritCodingRules: z.boolean().optional()
+  inheritCodingRules: z.boolean().optional(),
+  // Where refused work goes (feature agent-refusal-fallback, agent-refusal-fallback.ts): the agent
+  // to hand the same instruction to when this one's result is refused on content-policy grounds.
+  // Left out, a writer that does not know the field keeps what the agent has; null clears it. Only
+  // the user sets it; a writer that does not know the field keeps what the agent has.
+  fallbackProfileId: z.string().uuid().nullable().optional()
 })
 export type AgentProfileFields = z.input<typeof AgentProfileFields>
 

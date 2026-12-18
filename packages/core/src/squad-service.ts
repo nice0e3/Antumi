@@ -1,11 +1,12 @@
 import type { AgentProfile, WorkFailureNotice, WorkFailureReason } from '@antumi/protocol'
 import { randomUUID } from 'node:crypto'
-import { squadReaderMode, agentBypassMode, takesWork, agentSupportsSquadPlanning, checkSquadStart, ChatPermissionMode, SquadFields, squadMemberMode, squadMemberOwnMode, squadTeamMode, squadTeamModes, squadWorkOpen, squadWorkActive, type AgentKind, type ChatItem, type Conversation, type Squad, type SquadPlanRef, type SquadRun, type SquadWork, type Task, type TaskLaunchOptions } from '@antumi/protocol'
+import { squadReaderMode, agentBypassMode, takesWork, agentSupportsSquadPlanning, checkSquadStart, ChatPermissionMode, permissionModesForClient, SquadFields, squadMemberMode, squadMemberOwnMode, squadTeamMode, squadTeamModes, squadWorkOpen, squadWorkActive, type AgentKind, type ChatItem, type Conversation, type Squad, type SquadPlanRef, type SquadRun, type SquadWork, type Task, type TaskLaunchOptions } from '@antumi/protocol'
 import { backgroundWork } from './background-work'
 import type { ConversationService } from './conversation-service'
 import { midTurn } from './delegation-delivery-service'
 import type { TaskService } from './task-service'
 import { Rejection } from './rejection'
+import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
 import { squadLeaderPrompt, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
 import { SquadStore } from './squad-store'
 
@@ -87,7 +88,11 @@ export class SquadService {
     for (const member of squad.members) {
       const mode = member.permissionMode
       if (!mode || member.id === squad.leaderId || member.capability !== 'develop' || squadMemberOwnMode({ profile: member.profile }) !== null) continue
-      const offered = await this.chats.startModesFor(member.agent, providerOf(member), mode === 'auto' ? member.model : undefined)
+      const native = await this.chats.startModesFor(member.agent, providerOf(member), mode === 'auto' ? member.model : undefined)
+      // A member's pick is kept in the common terms (ask / acceptEdits / auto / bypass).
+      // Agents with native presets (DSH) report those native names here, so translate them
+      // before comparing; the start path translates the saved pick back to the native mode.
+      const offered = permissionModesForClient(member.agent, native, false)
       if (!squadTeamModes(true).includes(mode) || !offered.includes(mode)) throw new Rejection('chat-option-invalid', `成员「${member.name}」的智能体不支持所选权限模式`)
     }
   }
@@ -715,6 +720,12 @@ export class SquadService {
         const start = items.findIndex((item) => item.id === `u:${refOf(work)}`)
         const recorded = this.chats.messages(work.conversationId).findLast((message) => message.role === 'assistant' && message.complete)
         const result = (recorded?.text ?? items.slice(start + 1, items.indexOf(ended)).flatMap((item) => item.kind === 'assistant' ? [item.text] : []).join('\n\n')).trim()
+        // Content-policy refusal reroute (feature agent-refusal-fallback): a completed turn that
+        // reads as a refusal hands the same instruction to the refused member's fallback, once.
+        if (ended.state === 'completed' && result && this.scheduleRefusalReroute(run, work, result)) {
+          await this.stopConversation(work.conversationId)
+          continue
+        }
         const left = backgroundWork(items)
         await this.stopConversation(work.conversationId)
         const stopped = left.length ? `（成员会话结束时，已停止后台工作：${left.join('；')}）` : null
@@ -815,6 +826,42 @@ export class SquadService {
     if (!cancelled && run.leaderConversationId) {
       this.events.workFailed?.({ id: work.id, conversationId: run.leaderConversationId, kind: 'member', ...(reason && { reason }) })
     }
+  }
+  // The refused work fails with the refusal on record; the same instruction is re-dispatched to the
+  // refused member's fallback member through dispatch's retryOf, outside this run's serial chain
+  // (awaiting it here would deadlock the advance running inside it). One hop: a rerouted
+  // instruction carries the marker and is never rerouted again.
+  private scheduleRefusalReroute(run: SquadRun, work: SquadWork, result: string): boolean {
+    const refusal = detectRefusal(result)
+    if (!refusal) return false
+    if (!run.leaderConversationId) return false
+    if (work.instruction.includes(REFUSAL_REROUTE_MARK)) return false
+    const member = run.squad.members.find((each) => each.id === work.memberId)
+    let fallbackProfileId: string | null | undefined
+    try {
+      fallbackProfileId = member?.profileId ? this.profileFor?.(member.profileId).fallbackProfileId : undefined
+    } catch {
+      return false // the profile is gone or unavailable; no reroute
+    }
+    if (!fallbackProfileId) return false
+    if (fallbackProfileId === member?.profileId) return false
+    const fallback = run.squad.members.find((each) => each.profileId === fallbackProfileId
+      && (each.capability === 'develop' || work.capability === 'readOnly'))
+    if (!fallback || fallback.id === member?.id) return false
+    // dispatch's retryOf only takes failed work, so the refused work fails first, on record.
+    this.failWork(run, work, `成员被内容策略拒绝（${refusal.detail}），自动改派给「${fallback.name}」中`)
+    const leaderConversationId = run.leaderConversationId
+    void (async () => {
+      try {
+        await this.dispatch(leaderConversationId, fallback.id,
+          `${REFUSAL_REROUTE_MARK}\n${work.instruction}`, work.capability, work.id)
+      } catch (error: unknown) {
+        console.error('[antumi-core] squad refusal reroute failed', error)
+        this.failWork(this.store.run(run.id), this.store.run(run.id).works.find((each) => each.retryOf === work.id) ?? work,
+          `改派失败：${error instanceof Error ? error.message : String(error)}（原拒绝：${refusal.detail}）`)
+      }
+    })()
+    return true
   }
 
   private async stopProcesses(run: SquadRun): Promise<void> {

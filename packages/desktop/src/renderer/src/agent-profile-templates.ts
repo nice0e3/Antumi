@@ -3,11 +3,11 @@ import { localized, t } from './i18n'
 import { providerSmallModel } from './model-provider-choice'
 
 // The kind of work a template is for, as the dialog's tabs group them.
-export const AGENT_PROFILE_TEMPLATE_SCENES = ['develop', 'writing', 'daily'] as const
+export const AGENT_PROFILE_TEMPLATE_SCENES = ['develop', 'writing', 'daily', 'pipeline'] as const
 export type AgentProfileTemplateScene = (typeof AGENT_PROFILE_TEMPLATE_SCENES)[number]
 
 export type AgentProfileTemplate = {
-  id: 'explorer' | 'reviewer' | 'debugger' | 'tester' | 'planner' | 'researcher' | 'polisher' | 'weekly' | 'prSummary'
+  id: 'explorer' | 'reviewer' | 'debugger' | 'tester' | 'planner' | 'researcher' | 'polisher' | 'weekly' | 'prSummary' | 'pipelineLead' | 'pipelineWorker' | 'pipelineFallback' | 'pipelinePlanner' | 'pipelineAssembler' | 'pipelineReviewer'
   scene: AgentProfileTemplateScene
   name: string
   // One line for its card; description is what other agents read when delegating.
@@ -16,6 +16,8 @@ export type AgentProfileTemplate = {
   instructions: string
   capability: 'readOnly' | 'develop'
   model: 'quick' | 'balanced' | 'strong'
+  // Set on the pipeline lead: it hands work out instead of taking any (agent-coordinator).
+  coordinator?: boolean
 }
 
 export const AGENT_PROFILE_TEMPLATES: readonly AgentProfileTemplate[] = localized(() => [
@@ -27,7 +29,13 @@ export const AGENT_PROFILE_TEMPLATES: readonly AgentProfileTemplate[] = localize
   { id: 'researcher', scene: 'writing', name: t('AgentTemplates.researcherName'), summary: t('AgentTemplates.researcherSummary'), description: t('AgentTemplates.researcherDescription'), instructions: t('AgentTemplates.researcherInstructions'), capability: 'readOnly', model: 'balanced' },
   { id: 'polisher', scene: 'writing', name: t('AgentTemplates.polisherName'), summary: t('AgentTemplates.polisherSummary'), description: t('AgentTemplates.polisherDescription'), instructions: t('AgentTemplates.polisherInstructions'), capability: 'develop', model: 'balanced' },
   { id: 'weekly', scene: 'daily', name: t('AgentTemplates.weeklyName'), summary: t('AgentTemplates.weeklySummary'), description: t('AgentTemplates.weeklyDescription'), instructions: t('AgentTemplates.weeklyInstructions'), capability: 'readOnly', model: 'quick' },
-  { id: 'prSummary', scene: 'daily', name: t('AgentTemplates.prSummaryName'), summary: t('AgentTemplates.prSummarySummary'), description: t('AgentTemplates.prSummaryDescription'), instructions: t('AgentTemplates.prSummaryInstructions'), capability: 'readOnly', model: 'balanced' }
+  { id: 'prSummary', scene: 'daily', name: t('AgentTemplates.prSummaryName'), summary: t('AgentTemplates.prSummarySummary'), description: t('AgentTemplates.prSummaryDescription'), instructions: t('AgentTemplates.prSummaryInstructions'), capability: 'readOnly', model: 'balanced' },
+  { id: 'pipelineLead', scene: 'pipeline', name: t('AgentTemplates.pipelineLeadName'), summary: t('AgentTemplates.pipelineLeadSummary'), description: t('AgentTemplates.pipelineLeadDescription'), instructions: t('AgentTemplates.pipelineLeadInstructions'), capability: 'readOnly', model: 'balanced', coordinator: true },
+  { id: 'pipelineWorker', scene: 'pipeline', name: t('AgentTemplates.pipelineWorkerName'), summary: t('AgentTemplates.pipelineWorkerSummary'), description: t('AgentTemplates.pipelineWorkerDescription'), instructions: t('AgentTemplates.pipelineWorkerInstructions'), capability: 'develop', model: 'strong' },
+  { id: 'pipelineFallback', scene: 'pipeline', name: t('AgentTemplates.pipelineFallbackName'), summary: t('AgentTemplates.pipelineFallbackSummary'), description: t('AgentTemplates.pipelineFallbackDescription'), instructions: t('AgentTemplates.pipelineFallbackInstructions'), capability: 'develop', model: 'balanced' },
+  { id: 'pipelinePlanner', scene: 'pipeline', name: t('AgentTemplates.pipelinePlannerName'), summary: t('AgentTemplates.pipelinePlannerSummary'), description: t('AgentTemplates.pipelinePlannerDescription'), instructions: t('AgentTemplates.pipelinePlannerInstructions'), capability: 'readOnly', model: 'balanced' },
+  { id: 'pipelineAssembler', scene: 'pipeline', name: t('AgentTemplates.pipelineAssemblerName'), summary: t('AgentTemplates.pipelineAssemblerSummary'), description: t('AgentTemplates.pipelineAssemblerDescription'), instructions: t('AgentTemplates.pipelineAssemblerInstructions'), capability: 'readOnly', model: 'balanced' },
+  { id: 'pipelineReviewer', scene: 'pipeline', name: t('AgentTemplates.pipelineReviewerName'), summary: t('AgentTemplates.pipelineReviewerSummary'), description: t('AgentTemplates.pipelineReviewerDescription'), instructions: t('AgentTemplates.pipelineReviewerInstructions'), capability: 'readOnly', model: 'strong' }
 ])
 
 export type AgentProfileTemplateTab = 'all' | AgentProfileTemplateScene
@@ -48,7 +56,8 @@ export function agentProfileTemplateSeed(template: AgentProfileTemplate, install
     description: template.description,
     instructions: [template.instructions, t('AgentTemplates.contextInstructions'), ...(template.capability === 'readOnly' ? [t('AgentTemplates.readOnlyInstructions')] : []), t('AgentTemplates.outputInstructions')].join('\n\n'),
     agent: startingAgent(installed, template.capability), capability: template.capability, model: null, effort: null, modelProvider: null,
-    skills: [], mcpServers: [], callableProfiles: []
+    skills: [], mcpServers: [], callableProfiles: [],
+    ...(template.coordinator ? { coordinator: true } : {})
   }
 }
 

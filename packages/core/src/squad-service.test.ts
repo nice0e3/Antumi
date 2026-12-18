@@ -881,6 +881,11 @@ describe('squad execution', () => {
       // A reader's is not its to use, so not checked.
       expect((await squads.update(squad.id, { ...squad, members: squad.members.map((member) => member.id === id(4) ? { ...member, permissionMode: 'plan' } : member) })).members[3]?.permissionMode).toBe('plan')
     })
+
+    it('saves a DSH developer\'s mode by the common name its native preset maps to', async () => {
+      const saved = await squads.update(squad.id, developers({ agent: 'dsh', permissionMode: 'ask' }))
+      expect(saved.members[1]).toMatchObject({ agent: 'dsh', permissionMode: 'ask' })
+    })
   })
 
   it('hands read-only work to a member on an agent with no read-only mode', async () => {

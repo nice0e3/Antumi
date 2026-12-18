@@ -1,6 +1,8 @@
 import type { DelegationResultSource } from './delegation-delivery-service'
 import { randomUUID } from 'node:crypto'
 import { adapterOf } from './agents'
+import { savedFallbackProfile } from '@antumi/protocol'
+import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
 import { AGENT_CALL_NOT_STARTED, MAX_OPEN_HANDED_OUT, CallerQuestion, answerToSend, callerAnswerMessage, checkAnswerQuestion, latestQuestion, checkAskCaller, openQuestion, type AnswerQuestionBlocker, type AskCallerBlocker, type CallerQuestionAnswerer, agentMode, agentCallModeSource, callerFenced, callerMode, checkCallerMode, handedOutMode, handedOutModeSource, type DelegationMode, homeFollows, isHome, savedPermissions, savedCoordinator, takesWork, AGENT_KINDS, ChatPermissionMode, agentCallOpen, agentBypassMode, agentDescriptor, agentSupportsReadOnly, forChannels, allowsChannels, checkChannelConnections, canDelegate, callerReadOnly, checkRedirectAgentCall, checkResumeAgentCall, type AgentCallRedirectBlocker, type AgentCallResumeCheck, agentReadiness, AgentCall, AgentProfile, quotaVerdict, type AgentCallWorkspace, type AgentCallWorktree, type AgentKind, type AgentProfileDeletionBlocker, type AgentProfileFields, type AgentUsage, type ChatItem, type Conversation, type DelegationQuota, type DelegationTarget, type DelegationWriter, type DirectAgentCall, type Environment, type ModelProvider, agentGroupNameTaken, type AgentGroup } from '@antumi/protocol'
 import type { ConversationService } from './conversation-service'
 import { AgentProfileStore } from './agent-profile-store'
@@ -113,11 +115,17 @@ export class AgentProfileService {
     const existing = id ? this.store.find(id) : null
     const coordinator = savedCoordinator(existing, fields)
     const inheritCodingRules = fields.inheritCodingRules !== undefined ? fields.inheritCodingRules : existing?.inheritCodingRules
+    const fallbackProfileId = savedFallbackProfile(existing, fields)
+    for (const target of fields.fallbackProfileId ? [fields.fallbackProfileId] : []) {
+      if (target === id) throw new Rejection('profile-self-call', '兜底智能体不能是自己')
+      this.get(target)
+    }
     const permitted = {
       ...fields,
       ...savedPermissions(existing, fields),
       ...(coordinator === undefined ? {} : { coordinator }),
-      ...(inheritCodingRules === undefined ? {} : { inheritCodingRules })
+      ...(inheritCodingRules === undefined ? {} : { inheritCodingRules }),
+      ...(fallbackProfileId === undefined ? {} : { fallbackProfileId })
     }
     // As it will be saved, on each connection as that is set.
     const unfit = channels ? checkChannelConnections(permitted, id ? this.connections(id) : []) : null
@@ -784,6 +792,33 @@ export class AgentProfileService {
     }
     return this.patch(id, patch)
   }
+  // The refused call fails with the refusal on record; the same instruction continues as its own
+  // new call to the fallback, dispatched outside the reconcile chain (dispatch serializes on its
+  // own, and awaiting it here would deadlock the chain this advance runs in). One hop: a rerouted
+  // instruction carries the marker and is never rerouted again.
+  private scheduleRefusalReroute(call: AgentCall, result: string): boolean {
+    const refusal = detectRefusal(result)
+    if (!refusal) return false
+    const fallbackProfileId = call.profile.fallbackProfileId
+    if (!fallbackProfileId || fallbackProfileId === call.profile.id) return false
+    if (call.instruction.includes(REFUSAL_REROUTE_MARK)) return false
+    const fallback = this.store.find(fallbackProfileId)
+    if (!fallback || fallback.archivedAt !== null || forChannels(fallback) || !takesWork(fallback)) return false
+    void (async () => {
+      try {
+        await this.end(call.id, {
+          state: 'failed', result: null, delivered: true, endedAt: Date.now(),
+          error: `成员被内容策略拒绝（${refusal.detail}），已自动改派给「${fallback.name}」`
+        })
+        await this.dispatch(call.parentId, fallbackProfileId,
+          `${REFUSAL_REROUTE_MARK}\n${call.instruction}`, undefined, call.workspace, call.scope ?? undefined)
+      } catch (error: unknown) {
+        console.error('[antumi-core] refusal reroute failed', error)
+        this.patch(call.id, { error: `改派失败：${error instanceof Error ? error.message : String(error)}` })
+      }
+    })()
+    return true
+  }
   private async stopChild(call: AgentCall): Promise<void> {
     // A setup still copying or about to run its command runs nothing more.
     this.settingUp.get(call.id)?.abort()
@@ -846,6 +881,9 @@ export class AgentProfileService {
       const ended = sent ? items.slice(at + 1).findLast((item) => item.kind === 'turn') : null
       if (ended?.kind === 'turn') {
         const result = this.chats.messages(child.id).findLast((message) => message.role === 'assistant' && message.complete)?.text ?? ''
+        // Content-policy refusal reroute (feature agent-refusal-fallback): the same instruction
+        // goes to the agent's fallback instead of failing the caller's task outright.
+        if (this.scheduleRefusalReroute(call, result)) continue
         // The member's own leftovers go with it; its result may still speak of them as running.
         const left = backgroundWork(items)
         await this.stopChild(call)
