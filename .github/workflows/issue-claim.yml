@@ -1,0 +1,80 @@
+name: Issue claim
+
+# A contributor comments /take on an open issue and is assigned to it, or
+# /release to give it back. issue-claim-expiry.yml frees stale claims.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+# Two /take at once would both see the issue unassigned
+concurrency:
+  group: issue-claim-${{ github.event.issue.number }}
+
+jobs:
+  claim:
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.comment.user.type != 'Bot' &&
+      (startsWith(github.event.comment.body, '/take') || startsWith(github.event.comment.body, '/release'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const MAX_CLAIMS = 2;
+            const DAYS = 7;
+
+            const { comment } = context.payload;
+            const [cmd] = comment.body.trim().toLowerCase().split(/\s+/);
+            if (cmd !== '/take' && cmd !== '/release') return;
+            const user = comment.user.login;
+            const ref = { ...context.repo, issue_number: context.payload.issue.number };
+            const reply = (body) => github.rest.issues.createComment({ ...ref, body });
+            // The payload predates any claim made while this run was queued
+            const { data: issue } = await github.rest.issues.get(ref);
+            const assignees = issue.assignees.map((a) => a.login);
+
+            if (cmd === '/release') {
+              if (!assignees.includes(user)) {
+                return reply(`@${user} 你没有认领这个 issue。\nYou haven't claimed this issue.`);
+              }
+              await github.rest.issues.removeAssignees({ ...ref, assignees: [user] });
+              return reply(`@${user} 已放弃认领，其他人可以评论 \`/take\` 认领。\nReleased. Anyone can now claim it with \`/take\`.`);
+            }
+
+            if (issue.state !== 'open') {
+              return reply(`@${user} 这个 issue 已关闭，不能认领。\nThis issue is closed.`);
+            }
+            if (assignees.includes(user)) {
+              // Assigning again restarts the expiry clock, which counts from the latest assignment
+              await github.rest.issues.removeAssignees({ ...ref, assignees: [user] });
+              await github.rest.issues.addAssignees({ ...ref, assignees: [user] });
+              return reply(`@${user} 已续期，从现在起再算 ${DAYS} 天。\nRenewed for another ${DAYS} days.`);
+            }
+            if (assignees.length) {
+              return reply(`@${user} 这个 issue 已由 @${assignees[0]} 认领。\nThis issue is already claimed by @${assignees[0]}.`);
+            }
+            // The assignee filter reads an index that lags assignments by minutes
+            const claims = (await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              state: 'open',
+              per_page: 100,
+            })).filter((i) => !i.pull_request && i.assignees.some((a) => a.login === user));
+            if (claims.length >= MAX_CLAIMS) {
+              const list = claims.map((i) => `#${i.number}`).join(', ');
+              return reply(`@${user} 你已认领 ${list}，同时最多 ${MAX_CLAIMS} 个，先完成或 \`/release\` 一个吧。\nYou already hold ${list}; the limit is ${MAX_CLAIMS} at a time. Finish or \`/release\` one first.`);
+            }
+            const { data: updated } = await github.rest.issues.addAssignees({ ...ref, assignees: [user] });
+            // GitHub silently drops an assignee it won't accept
+            if (!updated.assignees.some((a) => a.login === user)) {
+              return reply(`@${user} 没能指派给你，请联系维护者。\nCouldn't assign you; please ask a maintainer.`);
+            }
+            await reply([
+              `@${user} 认领成功，请在 ${DAYS} 天内提 PR（草稿 PR 也行），PR 描述里写 \`Fixes #${issue.number}\` 关联。到期没有关联的 PR 会自动释放，还在做的话再评论 \`/take\` 续期。`,
+              `Claimed. Open a PR (a draft is fine) within ${DAYS} days with \`Fixes #${issue.number}\` in its description. Claims with no linked PR by then are released; comment \`/take\` again to renew.`,
+            ].join('\n'));

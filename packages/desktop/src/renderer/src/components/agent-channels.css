@@ -1,0 +1,100 @@
+.agent-channel-scope { font-size: 12px; }
+.modal.agent-channel-dialog { width: min(720px, calc(100vw - 48px)); overflow: hidden; }
+.agent-channel-dialog > .modal-body { max-height: calc(100dvh - 48px); padding: 24px; gap: 16px; }
+.agent-channel-dialog .modal-header, .agent-channel-dialog .modal-footer, .agent-channel-dialog .modal-error { flex-shrink: 0; }
+.agent-channel-steps { display: flex; flex-direction: column; gap: 24px; min-height: 0; overflow-y: auto; padding: 4px; margin: -4px; }
+.agent-channel-step-number { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--fill); color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.agent-channel-step > h4 { display: flex; align-items: center; }
+.agent-channel-step > :not(h4) { margin-left: 28px; }
+.agent-channel-step a.button { text-decoration: none; }
+.agent-channel-notes { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 12px 0 0 16px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.6; }
+.agent-channel-warning { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); border-radius: var(--radius); background: color-mix(in srgb, var(--warning) 10%, var(--surface)); font-size: 12px; line-height: 1.6; }
+.agent-channel-failure { margin: 0; }
+.agent-channel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.agent-channel { border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--bg) 60%, var(--surface)); }
+.agent-channel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
+.agent-channel-name { display: flex; flex-direction: column; flex: 1; gap: 2px; min-width: 160px; }
+.agent-channel-name strong { font-weight: 500; }
+.agent-channel-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.agent-channel-state[data-state='failed'] { color: var(--danger); }
+.agent-channel-dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--status-pending); }
+.agent-channel-dot[data-state='connected'] { background: var(--status-done); }
+.agent-channel-dot[data-state='failed'] { background: var(--danger); }
+.agent-channel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agent-channel-panel { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-top: 1px solid var(--border); }
+.agent-channel-step { display: flex; flex-direction: column; gap: 8px; }
+.agent-channel-step > h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.agent-channel-step > p { margin-block: 0; }
+.agent-channel-step-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.agent-channel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.agent-channel-projects { display: flex; flex-direction: column; max-height: 240px; overflow: auto; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.agent-channel-projects .agent-profile-check { min-width: 0; }
+.agent-channel-projects input[type="checkbox"] { flex-shrink: 0; }
+.agent-channel-project { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-channel-project-note { flex-shrink: 0; margin-left: auto; color: var(--warning); font-size: 12px; }
+/* Stretched by the column, so the indent above does not push it past the edge. */
+.agent-channel-step > .input { width: auto; }
+.agent-channel-step-count { margin-left: 8px; color: var(--text-muted); font-weight: 400; }
+.agent-channel-footer { justify-content: flex-end; }
+.agent-channel-requests { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.agent-channel-requests > li + li { border-top: 1px solid var(--border); }
+.agent-channel-request { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 8px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.agent-channel-request:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.agent-channel-request-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-muted); font-size: 12px; }
+.agent-channel-request-meta [data-state='failed'], .agent-channel-request-meta [data-state='timeout'], .agent-channel-request-meta [data-state='refused'] { color: var(--danger); }
+.agent-channel-request-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-channel-request-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; width: 100%; }
+.agent-channel-request-toggle { flex-shrink: 0; color: var(--text-muted); font-size: 12px; }
+.agent-channel-request[aria-expanded='true'] .agent-channel-request-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-channel-detail { display: flex; flex-direction: column; gap: 8px; padding: 0 0 12px; }
+.agent-channel-detail h5 { margin: 0; color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.agent-channel-detail pre { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface-muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-profile-channel { display: inline-flex; align-items: center; gap: 6px; }
+.agent-channel-limits { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.agent-channel-adds { display: flex; flex-wrap: wrap; gap: 8px; }
+.agent-channel-adds .button svg { width: 14px; height: 14px; }
+.agent-channel-row { gap: 12px 14px; }
+/* The platform's own logo in its own colours, on the neutral tile the agent page's cards use. */
+.agent-channel-logo { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; background: var(--fill-2); }
+.agent-channel-logo .channel-mark { width: 22px; height: 22px; }
+.agent-profile-channel .channel-mark { width: 12px; height: 12px; flex-shrink: 0; }
+.agent-channel-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.agent-channel-title strong { font-size: 14px; font-weight: 600; }
+.agent-channel-state { padding: 2px 8px; border-radius: 999px; background: var(--fill-2); }
+.agent-channel-state[data-state='connected'] { background: color-mix(in srgb, var(--status-done) 14%, transparent); color: var(--status-done); }
+.agent-channel-state[data-state='failed'] { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.agent-channel-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.agent-channel-chips span { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); font-size: 12px; }
+.agent-channel-empty { margin: 0; padding: 20px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text-muted); font-size: 13px; text-align: center; }
+/* A switch and its why on one line; a heading's why sits after its words. The why opens by its
+   icon: the agent page lets its tips hang off the heading, which here would put them under the
+   whole dialog, out of sight. */
+.agent-channel-option { display: flex; align-items: center; gap: 6px; }
+.agent-channel-dialog .agent-profile-info { position: relative; }
+.agent-channel-step > h4 .agent-profile-info { margin-left: 6px; }
+/* What a switch needs done or watched, in a line by it: kept in view, its details a hover away. */
+.agent-channel-needs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.agent-channel-needs > p { margin: 0; }
+.agent-channel-warning { margin: 0; color: var(--warning); }
+/* Locked down or open, side by side: the user picks one before a new connection saves. */
+.agent-channel-run { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.agent-channel-run-choice { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.agent-channel-run-choice > input { flex-shrink: 0; margin-top: 3px; }
+.agent-channel-run-choice > span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.6; }
+.agent-channel-run-choice strong { font-size: 13px; font-weight: 500; }
+.agent-channel-run-choice[data-checked] { border-color: var(--accent); background: var(--accent-bg); }
+.agent-channel-run-choice[data-disabled] { cursor: default; opacity: 0.6; }
+/* An open connection stands out in its row: allowed people's words drive the agent there. */
+.agent-channel-chips span[data-open] { border-color: color-mix(in srgb, var(--warning) 40%, transparent); color: var(--warning); }
+.agent-channel-detail + .agent-channel-actions { padding-bottom: 12px; }
+
+/* A locked platform conversation read whole: the chat fills the dialog under its heading. */
+.modal.channel-conversation-dialog { width: min(960px, calc(100vw - 48px)); height: calc(100dvh - 48px); max-height: none; overflow: hidden; }
+.channel-conversation-dialog[open] { display: flex; flex-direction: column; }
+.channel-conversation-header { flex-shrink: 0; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.channel-conversation-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.channel-conversation-heading h2 { margin: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.channel-conversation-heading p { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; }
+.channel-conversation-header .modal-close svg { width: 16px; height: 16px; }
+.channel-conversation-dialog > .chat-view { min-height: 0; }
+.channel-conversation-dialog > .modal-error, .channel-conversation-dialog > .squad-block-hint { margin: 20px; }

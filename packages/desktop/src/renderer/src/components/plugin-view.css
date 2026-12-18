@@ -1,0 +1,124 @@
+/* A plugin's declared view, drawn with the app's own pieces (PluginViewNodes). Only tokens from
+   :root; the plugin supplies text, never a class, a colour or a size. */
+.pv { display: flex; flex-direction: column; gap: 16px; min-width: 0; font-size: 13px; line-height: 1.5; }
+.pv[data-compact] { gap: 12px; }
+.pv-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pv-heading { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+/* A row carries its own padding, so a list right under a heading takes back the section's gap. */
+.pv-heading + .pv-list { margin-top: -12px; }
+.pv-empty { margin: 0; font-size: 12px; color: var(--text-3); }
+.pv-unsupported { margin: 0; padding: 8px 12px; border: 1px dashed var(--border-2); border-radius: var(--radius); font-size: 12px; color: var(--text-3); }
+.pv-surface[data-loading] .pv { opacity: 0.65; transition: opacity 0.12s; }
+
+/* Chips: a badge on a task or a list item, in the family of the board's tags. */
+.pv-chip { display: inline-flex; align-items: center; flex-shrink: 1; min-width: 0; max-width: 14em; overflow: hidden; padding: 0 6px; border-radius: var(--radius-xs); background: var(--fill-2); color: var(--text-muted); font-size: 11px; line-height: 18px; white-space: nowrap; text-overflow: ellipsis; }
+.pv-chip[data-tone='success'] { background: color-mix(in srgb, var(--status-done) 14%, transparent); color: var(--status-done); }
+.pv-chip[data-tone='warning'] { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning-text); }
+.pv-chip[data-tone='danger'] { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.pv-chip-more { flex-shrink: 0; background: transparent; padding: 0 2px; color: var(--text-3); }
+/* Beside a title, never pushing it out: the title truncates first. */
+.pv-badges { display: inline-flex; align-items: center; flex-shrink: 1; min-width: 0; max-width: 100%; gap: 4px; }
+.task-card-tags .pv-chip, .task-card-tags .pv-chip[data-tone] { font-size: 11px; }
+.conversation-row-title .pv-badges { margin-left: -2px; }
+.header-meta .pv-badges { align-self: center; }
+
+/* List */
+.pv-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.pv-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.pv-item:last-child { border-bottom: 0; }
+.pv-item-icon { display: grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; color: var(--text-3); }
+.pv-item-icon svg { width: 16px; height: 16px; }
+.pv-item-icon[data-tone='success'] { color: var(--status-done); }
+.pv-item-icon[data-tone='warning'] { color: var(--warning-text); }
+.pv-item-icon[data-tone='danger'] { color: var(--danger); }
+.pv-item-text { display: flex; flex: 1 1 9em; flex-direction: column; min-width: 0; }
+/* In a narrow panel the badge and buttons drop under the text rather than squeezing it. */
+.pv-item-actions { margin-left: auto; }
+.pv-item-title { overflow-wrap: anywhere; }
+.pv-item-subtitle { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.pv-item-actions { display: inline-flex; align-items: center; flex-shrink: 0; gap: 4px; }
+.pv[data-compact] .pv-item { padding: 4px 0; }
+
+/* Buttons: the app's, a size smaller where they sit in a row. */
+.pv-button { height: 26px; padding: 0 8px; border-radius: var(--radius-sm); font-size: 12px; }
+.pv-button.primary { height: 28px; padding: 0 12px; }
+.pv-button .chat-spinner { width: 12px; height: 12px; }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Stats: tiles side by side as the panel's width allows. */
+.pv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.pv-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--fill); }
+.pv-stat-label { overflow: hidden; font-size: 12px; color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.pv-stat-value { overflow: hidden; font-size: 18px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: ellipsis; }
+.pv-stat[data-tone='success'] .pv-stat-value { color: var(--status-done); }
+.pv-stat[data-tone='warning'] .pv-stat-value { color: var(--warning-text); }
+.pv-stat[data-tone='danger'] .pv-stat-value { color: var(--danger); }
+
+/* Form: the fields as the settings dialog draws them. */
+.pv-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pv-form-footer { display: flex; justify-content: flex-start; }
+
+/* Detail: Markdown as the chat draws it. */
+.pv-detail { min-width: 0; max-width: var(--page-reading); overflow-wrap: anywhere; }
+.pv-detail .chat-markdown > :first-child { margin-top: 0; }
+.pv-detail .chat-markdown > :last-child { margin-bottom: 0; }
+
+/* Progress */
+.pv-progress { display: flex; flex-direction: column; gap: 4px; }
+.pv-progress-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.pv-progress-value { font-variant-numeric: tabular-nums; }
+.pv-progress-track { position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: var(--fill-2); }
+.pv-progress-bar { display: block; height: 100%; border-radius: inherit; background: var(--info); transition: width 0.2s; }
+.pv-progress-track[data-indeterminate] .pv-progress-bar { position: absolute; width: 35%; animation: pv-indeterminate 1.4s ease-in-out infinite; }
+@keyframes pv-indeterminate { from { left: -35%; } to { left: 100%; } }
+
+/* Chart: plain SVG on the page's tokens, one colour per series from the branch palette. */
+.pv-chart { --pv-s0: var(--code-title); --pv-s1: var(--code-string); --pv-s2: var(--code-keyword); --pv-s3: var(--code-number); --pv-s4: var(--code-variable); --pv-s5: var(--code-type); --pv-s6: var(--info); --pv-s7: var(--status-done); display: flex; flex-direction: column; gap: 8px; margin: 0; min-width: 0; }
+.pv-chart-plot { min-width: 0; }
+.pv-chart-plot svg { display: block; overflow: visible; }
+.pv-chart-grid { stroke: var(--border); stroke-width: 1; }
+.pv-chart-tick { fill: var(--text-3); font-size: 10px; font-variant-numeric: tabular-nums; }
+.pv-chart [data-series='0'] { --pv: var(--pv-s0); } .pv-chart [data-series='1'] { --pv: var(--pv-s1); } .pv-chart [data-series='2'] { --pv: var(--pv-s2); } .pv-chart [data-series='3'] { --pv: var(--pv-s3); }
+.pv-chart [data-series='4'] { --pv: var(--pv-s4); } .pv-chart [data-series='5'] { --pv: var(--pv-s5); } .pv-chart [data-series='6'] { --pv: var(--pv-s6); } .pv-chart [data-series='7'] { --pv: var(--pv-s7); }
+.pv-chart-line { fill: none; stroke: var(--pv); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pv-chart-dot { fill: var(--surface); stroke: var(--pv); stroke-width: 1.5; }
+.pv-chart-bar { fill: var(--pv); }
+.pv-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-muted); }
+.pv-chart-key { display: inline-flex; align-items: center; gap: 4px; }
+.pv-chart-key::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--pv); }
+
+/* Loading: the shape of a view, so it does not jump when it arrives. */
+.pv-skeleton { gap: 8px; }
+.pv-skeleton-row { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--text) 7%, transparent); animation: pulse 1.4s ease-in-out infinite both; }
+.pv-skeleton-row[data-row='stats'] { height: 52px; border-radius: var(--radius); }
+.pv-skeleton-row[data-row='short'] { width: 56%; }
+.pv-error { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 8%, transparent); color: var(--danger); font-size: 12px; }
+.pv-error-text { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-skeleton-row, .pv-progress-track[data-indeterminate] .pv-progress-bar { animation: none; }
+  .pv-progress-track[data-indeterminate] .pv-progress-bar { left: 0; opacity: 0.5; }
+}
+
+/* The panel in the dock. */
+.plugin-view-panel { display: flex; flex-direction: column; min-width: 0; }
+.plugin-view-panel-header { gap: 4px; }
+.plugin-view-panel-title { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; margin: 0; padding: 4px 8px; font-size: 12px; font-weight: 500; color: var(--text); }
+.plugin-view-panel-title svg { width: 16px; height: 16px; flex-shrink: 0; }
+.plugin-view-panel-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.plugin-view-panel-plugin { flex: 1; min-width: 0; overflow: hidden; font-weight: 400; color: var(--text-3); white-space: nowrap; text-overflow: ellipsis; }
+.plugin-view-panel-body { flex: 1; min-height: 0; padding: 16px; overflow-y: auto; }
+.plugin-view-panel-empty { padding: 4px 0; font-size: 13px; line-height: 1.6; }
+.plugin-view-panel > .plugin-page { flex: 1; }
+
+/* An overview card is a dashboard panel. */
+.plugin-overview-cards { margin-top: 12px; }
+
+/* A card in the chat: a bordered box on the chat's rhythm, headed by whose it is. */
+.chat-plugin-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--border-2); border-radius: var(--radius-lg); background: var(--surface); }
+.chat-plugin-card-head { display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 12px; color: var(--text-muted); }
+.chat-plugin-card-head svg { width: 14px; height: 14px; flex-shrink: 0; }
+.chat-plugin-card-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-plugin-card-gone { margin-left: auto; color: var(--text-3); white-space: nowrap; }
+.chat-plugin-card .pv-stat { padding: 8px; }
+.chat-plugin-card .pv-stat-value { font-size: 15px; }

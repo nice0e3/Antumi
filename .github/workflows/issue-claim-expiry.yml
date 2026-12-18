@@ -1,0 +1,87 @@
+name: Issue claim expiry
+
+# Frees a claim made through issue-claim.yml once it has gone CLAIM_DAYS with
+# no open PR by the assignee linked to or mentioning the issue.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+
+env:
+  CLAIM_DAYS: '7'
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const days = Number(process.env.CLAIM_DAYS);
+            const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+
+            const issues = (await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo,
+              state: 'open',
+              per_page: 100,
+            })).filter((i) => !i.pull_request && i.assignees.length);
+
+            const maintainers = new Map();
+            const isMaintainer = async (login) => {
+              if (!maintainers.has(login)) {
+                const { data } = await github.rest.repos.getCollaboratorPermissionLevel({ ...context.repo, username: login })
+                  .catch(() => ({ data: { permission: 'none' } }));
+                maintainers.set(login, data.permission === 'admin' || data.permission === 'write');
+              }
+              return maintainers.get(login);
+            };
+
+            for (const issue of issues) {
+              const { repository } = await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    issue(number: $number) {
+                      closedByPullRequestsReferences(first: 50, includeClosedPrs: false) {
+                        nodes { author { login } }
+                      }
+                      timelineItems(itemTypes: [ASSIGNED_EVENT, CROSS_REFERENCED_EVENT], last: 100) {
+                        nodes {
+                          __typename
+                          ... on AssignedEvent { createdAt assignee { ... on User { login } } }
+                          ... on CrossReferencedEvent { source { ... on PullRequest { state author { login } } } }
+                        }
+                      }
+                    }
+                  }
+                }`, { ...context.repo, number: issue.number });
+              const { closedByPullRequestsReferences: linked, timelineItems } = repository.issue;
+              const events = timelineItems.nodes;
+
+              for (const { login } of issue.assignees) {
+                if (await isMaintainer(login)) continue;
+                const hasPr = linked.nodes.some((pr) => pr.author?.login === login)
+                  || events.some((e) => e.__typename === 'CrossReferencedEvent'
+                    && e.source?.state === 'OPEN' && e.source.author?.login === login);
+                if (hasPr) continue;
+                const assigned = events
+                  .filter((e) => e.__typename === 'AssignedEvent' && e.assignee?.login === login)
+                  .map((e) => Date.parse(e.createdAt));
+                // An assignment older than the last 100 events is long past the cutoff
+                const since = assigned.length ? Math.max(...assigned) : 0;
+                if (since > cutoff) continue;
+
+                const ref = { ...context.repo, issue_number: issue.number };
+                await github.rest.issues.removeAssignees({ ...ref, assignees: [login] });
+                await github.rest.issues.createComment({ ...ref, body: [
+                  `@${login} 认领已超过 ${days} 天，还没有关联的 PR，已自动释放，其他人可以评论 \`/take\` 认领。还在做的话再评论 \`/take\` 即可。`,
+                  `This claim passed ${days} days with no linked PR and has been released, so anyone can \`/take\` it. Still on it? Comment \`/take\` again.`,
+                ].join('\n') });
+                core.info(`Released #${issue.number} from ${login}`);
+              }
+            }

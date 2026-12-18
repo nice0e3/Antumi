@@ -1,0 +1,145 @@
+name: Android release
+
+on:
+  push:
+    tags: ['mobile-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Android version tag, for example mobile-v0.1.10
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  # The one release key's certificate (docs/RELEASING.md, Android 手机端): an APK signed otherwise
+  # would make every installed phone uninstall first, so it is never published.
+  RELEASE_CERT_SHA256: 1f71e041034775a1f20d8ba1e436f0578d295d6a8274accba0fd919a03536355
+  BUILD_TOOLS: 37.0.0
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - name: Check version
+        id: version
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const tag = process.env.RELEASE_TAG;
+          if (!/^mobile-v\d+\.\d+\.\d+$/.test(tag)) throw new Error(`Expected a tag such as mobile-v0.1.10, got ${tag}`);
+          const version = tag.slice('mobile-v'.length);
+          const pkg = JSON.parse(readFileSync('packages/mobile/package.json', 'utf8')).version;
+          const app = JSON.parse(readFileSync('packages/mobile/app.json', 'utf8')).expo.version;
+          if (pkg !== version || app !== version) throw new Error(`package.json ${pkg} and app.json ${app} must both be ${version}`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+          NODE
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @antumi/mobile typecheck
+      # The runner's SDK has licenses accepted but not necessarily React Native 0.88's NDK and CMake.
+      - name: Install Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platform-tools' 'platforms;android-37.0' "build-tools;$BUILD_TOOLS" 'ndk;27.1.12297006' 'cmake;3.22.1' > /dev/null
+      - name: Restore release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Secret ANDROID_RELEASE_KEYSTORE_BASE64 is missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/antumi-release.jks"
+      - name: Build APKs
+        working-directory: packages/mobile
+        env:
+          # Gradle reads ORG_GRADLE_PROJECT_<name> as a project property, which plugins/release-signing.js asks for.
+          ORG_GRADLE_PROJECT_ANTUMI_RELEASE_STORE_FILE: ${{ runner.temp }}/antumi-release.jks
+          ORG_GRADLE_PROJECT_ANTUMI_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_ANTUMI_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_ANTUMI_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          pnpm prebuild:android
+          (cd android && ./gradlew assembleRelease --no-daemon)
+          pnpm collect:apks
+      - name: Check signing certificate
+        working-directory: packages/mobile
+        run: |
+          for apk in dist/Antumi-*-android-*.apk; do
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "$apk" | tee cert.txt
+            grep -q "SHA-256 digest: $RELEASE_CERT_SHA256" cert.txt || { echo "::error::$apk is not signed with the release key"; exit 1; }
+          done
+      - run: rm -f "$RUNNER_TEMP/antumi-release.jks"
+        if: always()
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-apks
+          path: packages/mobile/dist/Antumi-*-android-*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # A release prepared as a draft (its notes naming the desktop version it needs) is published with
+  # the APKs; with none, the APKs wait in a new draft for those notes.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-apks
+          path: release-files
+      - name: Publish release
+        shell: bash
+        run: |
+          title="Antumi Android 手机端 v$VERSION"
+          cat > choose.md <<EOF
+          ### 选哪个安装包
+
+          - **Antumi-$VERSION-android-arm64-v8a.apk**：绝大多数手机选这个，近几年的安卓手机都是 64 位。
+          - **Antumi-$VERSION-android-armeabi-v7a.apk**：只给很老或很便宜的 32 位手机。
+
+          不确定就先装 arm64-v8a；提示「应用未安装」或「与设备不兼容」时，换另一个装就行。已经装了 Antumi 的，到 App 的 设置 → 检查更新，会直接给出适合这部手机的那个。
+          EOF
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" != true ]; then
+              echo "Release $RELEASE_TAG is already published; refusing to replace its assets."
+              exit 1
+            fi
+            gh release view "$RELEASE_TAG" --json body --jq .body > notes.md
+            if ! grep -q '选哪个安装包' notes.md; then printf '\n' >> notes.md; cat choose.md >> notes.md; fi
+            gh release upload "$RELEASE_TAG" release-files/*.apk --clobber
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest=false --title "$title" --notes-file notes.md
+          else
+            gh release create "$RELEASE_TAG" release-files/*.apk --verify-tag --draft --latest=false --title "$title" --notes-file choose.md
+            echo "::warning::No draft release was prepared: the APKs wait in a draft. Add the changes and the desktop version this needs, then publish it."
+          fi

@@ -1,0 +1,41 @@
+packages:
+  - packages/*
+
+catalog:
+  '@types/node': 26.6.2
+  '@types/ws': 8.18.1
+  tsx: 4.23.15
+  typescript: 7.0.2
+  vitest: 5.0.1
+  ws: 8.21.3
+  zod: 4.6.7
+  # Noise for the phone link (protocol/src/mobile): audited, dependency-free, and plain JS, so the
+  # same code runs in core's gateway and in React Native.
+  '@noble/ciphers': 2.4.0
+  '@noble/curves': 2.4.0
+  '@noble/hashes': 2.4.0
+  # playwright-core only: the playwright package's install script downloads browsers at
+  # install time, and the app drives its own Chromium.
+  playwright-core: 1.63.0
+
+# Native modules only load in plain-Node processes (daemon), never in Electron,
+# so nothing here needs electron-rebuild. Electron downloads its binary lazily, but electron-vite
+# reads path.txt without triggering that, so desktop's dev script runs install-electron first.
+allowBuilds:
+  electron-winstaller: false
+  esbuild: true
+  koffi: false
+  node-pty: true
+
+# A built node-pty kept in the store is reused wherever the store goes, CI's cache included: a
+# binding compiled on a newer Linux then ships in a package for an older one (docs/WSL.md 打包).
+sideEffectsCache: false
+
+# @electron/rebuild names @electron/node-gyp by a git URL, which the supply-chain policy blocks;
+# the same package from npm satisfies it. It is never run: packaging rebuilds nothing (npmRebuild
+# false), every native module arrives prebuilt.
+overrides:
+  '@electron/node-gyp': 10.2.0-electron.2
+
+minimumReleaseAgeExclude:
+  - lucide-react-native@1.72.0

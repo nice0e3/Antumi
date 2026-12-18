@@ -1,0 +1,41 @@
+{
+  "name": "@antumi/plugin-sdk",
+  "version": "0.14.0",
+  "description": "Build standalone Antumi plugins with sources and pages",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/plugin-sdk/src/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./page": {
+      "types": "./dist/types/plugin-sdk/src/page-bridge.d.ts",
+      "import": "./dist/page.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p . && tsc -p tsconfig.page.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "esbuild": "0.25.12",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,186 @@
+.agents-hub { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.agents-hub > .worktrees-page { flex: 1; min-height: 0; }
+.agents-tabs { padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.agents-tabs-inner { display: flex; gap: 4px; width: 100%; max-width: var(--page-wide); margin-inline: auto; }
+.agents-tabs .button[aria-pressed="true"], .agents-tabs .button[aria-pressed="true"]:hover:not(:disabled) { background: var(--fill-2); color: var(--text); }
+.agents-page > * { width: 100%; max-width: var(--page-wide); margin-inline: auto; }
+.agents-page > .squad-page-body { max-width: var(--page-form); margin-left: max(0px, calc((100% - var(--page-wide)) / 2)); margin-right: auto; }
+.agents-page-header > .tool-button:first-child { margin-left: -4px; }
+.agent-profile-card.squad-card { position: relative; gap: 0; padding: 0; cursor: default; }
+/* Faint until the card is pointed at or the menu is open, so a grid of cards reads calmly. */
+.agent-profile-more { position: absolute; top: 16px; right: 12px; color: var(--text-3); }
+.agent-profile-card:hover .agent-profile-more, .agent-profile-more:focus-visible, .agent-profile-more[aria-expanded='true'] { color: var(--text); }
+/* The card is a badge: the face on top, the name and what it does centred under it, the tools on the one line below a dashed rule. */
+.squad-cards.agent-profile-list { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); }
+.agent-profile-card.squad-card { min-height: 320px; }
+.agent-profile-card-main { align-items: center; text-align: center; gap: 8px; padding: 24px 16px 12px; }
+.agent-profile-card-main .squad-card-top { flex-direction: column; justify-content: center; gap: 8px; width: 100%; }
+.agent-profile-card-main .squad-card-name { flex: none; max-width: 100%; font-size: 16px; }
+/* A drawn face carries its own backdrop (the people) or none (the clay), so it gets no tile of its own. */
+.agent-badge-photo { display: grid; place-items: center; width: 96px; height: 96px; flex-shrink: 0; }
+.agent-badge-photo > .agent-avatar { width: 88px; height: 88px; }
+.agent-profile-card-main .squad-card-description { min-height: 3.2em; }
+.agent-profile-card-main .squad-card-members { justify-content: center; }
+.agent-profile-card-main > .agent-profile-engine { margin-top: auto; padding-top: 12px; width: 100%; border-top: 1px dashed var(--border-2); }
+.agent-profile-select { position: absolute; top: 16px; left: 16px; }
+.agent-profile-card-main { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; width: 100%; padding: 16px; border: 0; border-radius: var(--radius-lg); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.agent-profile-card-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.agent-profile-engine { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; color: var(--text-muted); font-size: 12px; }
+.agent-profile-engine > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-profile-engine .agent-mark { width: 14px; height: 14px; }
+.agent-profile-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 0 12px 12px; }
+.agent-profile-card-actions .button { padding: 4px 8px; font-size: 12px; }
+.agent-profile-card-actions .tool-button { flex-shrink: 0; }
+.agent-profile-card-actions .tool-button[aria-pressed='true'] { background: var(--accent-bg); color: var(--accent); }
+.agent-profile-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.agent-profile-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; }
+/* A lone picker keeps the width of one column of the groups beside it, not the whole row. */
+.agent-profile-options.single { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.agent-profile-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); align-items: start; gap: 24px; }
+.agent-profile-resources > .squad-block { min-width: 0; }
+.agent-profile-resource-heading { position: relative; display: flex; align-items: center; gap: 6px; }
+.agent-profile-info { position: static; display: inline-grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; color: var(--text-3); cursor: help; border-radius: var(--radius-xs); }
+/* A tip that places itself from its own icon needs the icon as its anchor; left static it hangs off the window and makes the whole page scroll. */
+.agent-profile-info.info-tip { position: relative; }
+.agent-profile-info svg { width: 14px; height: 14px; }
+.agent-profile-info:hover, .agent-profile-info:focus-visible { color: var(--text-muted); }
+.agent-profile-info:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.agent-profile-info::after { max-width: min(280px, calc(100vw - 64px)); }
+.agent-profile-resources .agent-profile-check { align-items: flex-start; overflow-wrap: anywhere; }
+.agent-profile-resources input[type="checkbox"] { flex-shrink: 0; margin-top: 3px; }
+.agent-templates-empty { margin: 4px 0 16px; }
+.agent-template-origin { padding: 12px 16px; border-radius: var(--radius); background: var(--fill); font-size: 12px; }
+.agent-template-origin p { margin: 4px 0 0; }
+.agent-template-origin ul { margin: 8px 0 0; padding-left: 16px; color: var(--text-muted); line-height: 1.5; }
+.agent-profiles-actions { display: flex; align-items: center; gap: 8px; }
+.agent-profiles-actions .button svg, .agent-markdown-file-row .button svg { width: 14px; height: 14px; flex-shrink: 0; }
+.modal.agent-markdown-dialog { width: min(600px, calc(100vw - 48px)); overflow: hidden; }
+.agent-markdown-dialog > .modal-body { max-height: calc(100dvh - 48px); padding: 24px; gap: 16px; }
+.agent-markdown-dialog .modal-header, .agent-markdown-dialog .modal-footer { flex-shrink: 0; }
+.agent-markdown-dialog .modal-close svg { width: 16px; height: 16px; }
+.agent-markdown-dialog .modal-footer { justify-content: flex-end; }
+.agent-markdown-body { display: flex; flex: 1; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+.agent-markdown-file-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.agent-markdown-url-row { flex-wrap: nowrap; }
+.agent-markdown-url-row .input { flex: 1; min-width: 0; }
+.agent-markdown-filename { font-size: 12px; overflow-wrap: anywhere; }
+.modal.agent-markdown-dialog:has(.agent-batch-list) { width: min(680px, calc(100vw - 48px)); }
+.agent-batch-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.agent-batch-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); overflow-y: auto; min-height: 120px; }
+.agent-batch-list > li + li { border-top: 1px solid var(--border); }
+.agent-batch-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; cursor: pointer; }
+.agent-batch-row:hover { background: var(--fill); }
+.agent-batch-row input[type="checkbox"] { flex-shrink: 0; margin-top: 3px; }
+.agent-batch-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.agent-batch-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agent-batch-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-batch-description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.agent-batch-note { margin: 0; font-size: 12px; }
+.agent-batch-footer { align-items: center; flex-wrap: wrap; }
+.agent-batch-group { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 12px; }
+.agent-batch-group .input { max-width: 220px; }
+.agent-markdown-textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
+.modal.agent-template-dialog { width: min(var(--page-form), calc(100vw - 48px)); overflow: hidden; }
+.agent-template-dialog > .modal-body { max-height: calc(100dvh - 48px); padding: 24px 24px 0; gap: 16px; overflow-y: auto; }
+.agent-template-dialog .modal-header h2 { font-size: 16px; font-weight: 600; }
+.agent-template-dialog .modal-header, .agent-template-dialog-description, .agent-draft-box { flex-shrink: 0; }
+.agent-template-dialog-description { margin: 0; font-size: 12px; }
+/* Describing the agent wanted: a quiet box above the templates, its one primary action inside. */
+.agent-draft-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--fill); }
+.agent-draft-box > label { font-weight: 600; }
+.agent-draft-box > textarea { min-height: 56px; resize: vertical; line-height: 1.6; background: var(--surface); }
+.agent-draft-box > textarea[readonly] { color: var(--text-muted); }
+.agent-draft-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; }
+.agent-draft-foot > p { margin: 0; color: var(--text-muted); font-size: 12px; }
+.agent-draft-foot > .button { flex-shrink: 0; }
+.agent-draft-foot > .button svg { width: 14px; height: 14px; }
+.agent-draft-error { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border-2); border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); font-size: 12px; }
+.agent-draft-error > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--danger); }
+.agent-draft-error > span { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.agent-draft-error > .button { flex-shrink: 0; padding: 4px 8px; font-size: 12px; }
+.agent-template-dialog .agent-profile-templates { display: flex; flex-direction: column; gap: 8px; min-height: 0; transition: opacity 120ms; }
+.agent-profile-templates[data-busy] { opacity: 0.5; }
+.agent-template-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; flex-shrink: 0; }
+.agent-template-head > h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.agent-template-head .segmented button { height: 26px; font-size: 12px; }
+/* Three even columns, rows of the same height, so switching tabs never leaves a ragged grid. */
+.agent-template-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 76px; align-content: start; gap: 8px; min-height: calc(76px * 3 + 16px); margin: 0; padding: 2px; list-style: none; }
+.agent-template-grid > li { display: flex; min-width: 0; }
+.agent-template-card { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms, border-color 120ms; }
+.agent-template-card:hover { border-color: var(--border-2); background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
+.agent-template-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.agent-template-card-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agent-template-icon { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: var(--radius-sm); background: var(--accent-bg); color: var(--accent); }
+.agent-template-icon svg { width: 14px; height: 14px; }
+.agent-template-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.agent-template-tag { flex-shrink: 0; padding: 0 6px; border-radius: var(--radius-xs); background: var(--fill-2); color: var(--text-muted); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.agent-template-summary { overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.agent-template-footer { position: sticky; bottom: 0; display: flex; align-items: center; gap: 4px; margin: 0 -24px; padding: 8px 24px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+.agent-template-footer > .button svg { width: 14px; height: 14px; }
+.agent-template-count { margin-left: auto; color: var(--text-3); font-size: 12px; }
+@media (max-width: 900px) {
+  .agent-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }
+}
+@media (max-width: 560px) {
+  .agent-template-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-template-dialog .agent-profile-templates, .agent-template-card { transition: none; }
+}
+.agent-card { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 4%); }
+.agent-card-head { display: flex; align-items: flex-start; gap: 12px; }
+.agent-card-head > div { flex: 1; min-width: 0; }
+.agent-card-head h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.agent-card-head p { margin: 2px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.55; }
+.agent-card-icon { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; background: var(--accent-bg); color: var(--accent); }
+.agent-card-icon svg { width: 16px; height: 16px; }
+.agent-card .agent-profile-resources { gap: 0; }
+.agent-card .agent-profile-resources > .squad-block { padding: 0 20px; border-left: 1px solid var(--border); }
+.agent-card .agent-profile-resources > .squad-block:first-child { padding-left: 0; border-left: 0; }
+/* The colour the composer gives the mode that asks nothing. */
+.squad-card-member.agent-profile-allowed { color: var(--danger); }
+.discussion-presets-page[data-editing] > .squad-editor-form { max-width: var(--page-wide); }
+.discussion-draft-member.discussion-preset-member { grid-template-columns: auto minmax(0, 1fr) auto 24px; }
+.discussion-preset-order { grid-area: index; display: inline-flex; align-items: center; gap: 4px; }
+.discussion-preset-move { display: inline-flex; align-items: center; gap: 2px; }
+.discussion-preset-move .icon-button { width: 22px; height: 22px; }
+.discussion-preset-move .icon-button svg { width: 13px; height: 13px; }
+.discussion-preset-format-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 12px; }
+.discussion-preset-inline-field { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.discussion-preset-anonymous { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.discussion-preset-anonymous input[type='checkbox'],
+.discussion-preset-member input[type='radio'] { accent-color: var(--accent); }
+.discussion-preset-dialog-hint { margin: 0; font-size: 13px; line-height: 1.55; }
+.discussion-preset-dialog-summary { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--fill); }
+.discussion-preset-dialog-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Groups: filter chips above the list, a selection bar at the row's end. */
+.agent-group-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.agent-group-chips { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.agent-group-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 12px; border: 1px solid var(--border-2); border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; transition: background-color 120ms, color 120ms; }
+.agent-group-chip:hover { background: var(--fill); color: var(--text); }
+.agent-group-chip[aria-pressed='true'] { border-color: transparent; background: var(--fill-2); color: var(--text); }
+.agent-group-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.agent-group-chip-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.agent-group-count { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.agent-group-new { border-style: dashed; }
+.agent-group-new svg { width: 12px; height: 12px; }
+.agent-group-chip-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.agent-group-more { width: 24px; height: 24px; }
+.agent-group-more svg { width: 14px; height: 14px; }
+.agent-group-field { display: inline-flex; align-items: center; gap: 8px; }
+.agent-group-field > .input { width: 160px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; }
+.agent-group-field > .input[aria-invalid] { border-color: var(--danger); }
+.agent-group-error { color: var(--danger); font-size: 12px; }
+.agent-group-menu-field { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; }
+.agent-group-menu-field > .input { width: 100%; border-radius: var(--radius-sm); }
+.agent-select-button { margin-left: auto; }
+.agent-selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; }
+.agent-selection-bar .button svg { width: 14px; height: 14px; flex-shrink: 0; }
+.agent-profile-select { display: grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; border: 1px solid var(--border-2); border-radius: var(--radius-xs); color: transparent; }
+.agent-profile-select svg { width: 12px; height: 12px; }
+.agent-profile-card[data-selected] { border-color: var(--accent); }
+.agent-profile-card[data-selected] .agent-profile-select { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.agent-profile-group { display: inline-flex; align-items: center; gap: 4px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-profile-group svg { width: 12px; height: 12px; flex-shrink: 0; }
+.profile-editor-group-heading { margin: 12px 0 4px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.profile-editor-group-heading:first-child { margin-top: 0; }

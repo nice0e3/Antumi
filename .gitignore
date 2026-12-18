@@ -1,0 +1,12 @@
+node_modules/
+out/
+packages/desktop/build/linux-backend/
+packages/desktop/build/linux-pty/
+packages/desktop/build/node/
+packages/pty-ohos/build/
+dist/
+*.log
+.DS_Store
+.env*
+.idea/
+work/

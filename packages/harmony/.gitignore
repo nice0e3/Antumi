@@ -1,0 +1,11 @@
+/local.properties
+/.hvigor/
+/oh_modules/
+/build/
+/entry/build/
+/entry/.preview/
+/entry/oh_modules/
+/signing/
+*.hap
+/agc.local.json
+/dist/

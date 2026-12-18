@@ -1,0 +1,15 @@
+/* A member's questions to its caller, on the delegation card and its record. */
+.agent-call-questions { display: flex; flex-direction: column; gap: 8px; margin: 0 16px 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.delegation-record .agent-call-questions { margin: 0; }
+.agent-call-question-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.agent-call-question { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.agent-call-question p { margin: 0; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.agent-call-question-heading { color: var(--warning); font-size: 12px; }
+.agent-call-question-text { color: var(--text); }
+.agent-call-question[data-answered] .agent-call-question-text { color: var(--text-muted); }
+.agent-call-question-answer { display: flex; gap: 8px; align-items: baseline; }
+.agent-call-question-by { flex-shrink: 0; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--fill); color: var(--text-muted); font-size: 11px; }
+.agent-call-question-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.agent-call-question-reply { display: flex; gap: 8px; align-items: flex-end; }
+.agent-call-question-reply textarea { flex: 1; min-width: 0; resize: vertical; }
+.agent-call-question-hint { color: var(--text-3); font-size: 12px; }

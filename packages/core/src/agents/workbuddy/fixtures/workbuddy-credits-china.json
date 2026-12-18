@@ -1,0 +1,319 @@
+{
+  "summary": {
+    "code": 0,
+    "msg": "OK",
+    "requestId": "req-1",
+    "data": {
+      "Packages": [
+        {
+          "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+          "CycleTotalCapacity": "2385",
+          "CycleRemainCapacity": "2173.22000032",
+          "CycleUsedCapacity": "211.77999968",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 23
+        },
+        {
+          "PackageCode": "TCACA_code_008_cfWoLwvjU4",
+          "CycleTotalCapacity": "500",
+          "CycleRemainCapacity": "500",
+          "CycleUsedCapacity": "0",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 1
+        }
+      ],
+      "TotalCredits": "2673.22000032",
+      "SubscriptionPackageCode": "",
+      "SubscriptionPackageName": "体验版",
+      "IsPaidUser": false,
+      "IsProtectedPriceUser": false,
+      "CreditGroups": [
+        {
+          "Kind": "plan_base",
+          "Name": "套餐基础积分",
+          "CycleTotalCapacity": "500",
+          "CycleRemainCapacity": "500",
+          "CycleUsedCapacity": "0",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 1
+        },
+        {
+          "Kind": "plan_bonus",
+          "Name": "套餐赠送积分",
+          "CycleTotalCapacity": "0",
+          "CycleRemainCapacity": "0",
+          "CycleUsedCapacity": "0",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 0
+        },
+        {
+          "Kind": "addon",
+          "Name": "购买积分",
+          "CycleTotalCapacity": "0",
+          "CycleRemainCapacity": "0",
+          "CycleUsedCapacity": "0",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 0
+        },
+        {
+          "Kind": "benefit",
+          "Name": "平台奖励积分",
+          "CycleTotalCapacity": "2385",
+          "CycleRemainCapacity": "2173.22000032",
+          "CycleUsedCapacity": "211.77999968",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 23
+        },
+        {
+          "Kind": "model_exclusive",
+          "Name": "模型专属积分",
+          "CycleTotalCapacity": "0",
+          "CycleRemainCapacity": "0",
+          "CycleUsedCapacity": "0",
+          "CycleFrozenCapacity": "0",
+          "CapacityUnit": "credits",
+          "TotalCount": 0
+        }
+      ]
+    }
+  },
+  "paidEmpty": {
+    "code": 0,
+    "msg": "OK",
+    "requestId": "req-2",
+    "data": {
+      "Accounts": [],
+      "TotalCount": 0
+    }
+  },
+  "free": {
+    "code": 0,
+    "msg": "OK",
+    "requestId": "req-3",
+    "data": {
+      "Accounts": [
+        {
+          "AccountId": 1001,
+          "Uin": "100000000001",
+          "AppId": 1250000000,
+          "DealName": "deal-1",
+          "CapacityType": 1,
+          "CapacityUnit": "credits",
+          "CreateTime": 1795104032000,
+          "CycleStartTime": "2026-11-20 00:00:32",
+          "CycleEndTime": "2026-12-20 00:00:31",
+          "DeductionStartTime": 1795104032000,
+          "DeductionEndTime": 1797696031000,
+          "FeeType": 1,
+          "Region": "ap-others",
+          "Zone": "ap-others-4",
+          "OriginUnit": "credits",
+          "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+          "PackageName": "Buddy AI个人国内运营裂变包",
+          "PackageType": "",
+          "PkgSourceType": 0,
+          "ProductCode": "p_tcaca",
+          "ProductName": "腾讯云代码助手",
+          "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+          "SubProductName": "腾讯云代码助手 (IDE) - 赠送包",
+          "CapacityRemain": 0,
+          "CapacityUsed": 0,
+          "CapacitySize": 0,
+          "CycleCapacityRemain": 88,
+          "CycleCapacitySize": 100,
+          "CycleCapacityUsed": 11,
+          "RemainCycles": 0,
+          "TotalCycles": 0,
+          "ResourceCycleId": 1,
+          "ResourceId": "res-1",
+          "ResourceType": "2",
+          "Status": 0,
+          "Threshold": 0,
+          "SupportAutoRenew": 0,
+          "SupportManualRenew": 0,
+          "AutoRenewFlag": 0,
+          "ExpiredTime": "",
+          "DeductionProperties": null,
+          "AutoRenewTimeUnit": "",
+          "AutoRenewTimeSpan": 0,
+          "RegionId": 47,
+          "ZoneId": 470004,
+          "CapacitySizePrecise": "",
+          "CapacityRemainPrecise": "",
+          "CapacityUsedPrecise": "",
+          "CycleCapacitySizePrecise": "100",
+          "CycleCapacityRemainPrecise": "88.22000032",
+          "CycleCapacityUsedPrecise": "11.77999968",
+          "AccountAttributes": [
+            {
+              "Key": "grantSource",
+              "Value": "daily_checkin",
+              "Type": 3
+            },
+            {
+              "Key": "payerType",
+              "Value": "0",
+              "Type": 5
+            },
+            {
+              "Key": "payerUin",
+              "Value": "100000000001",
+              "Type": 5
+            },
+            {
+              "Key": "grantReason",
+              "Value": "Buddy 加油站签到",
+              "Type": 0
+            }
+          ]
+        },
+        {
+          "AccountId": 1002,
+          "Uin": "100000000001",
+          "AppId": 1250000000,
+          "DealName": "deal-2",
+          "CapacityType": 1,
+          "CapacityUnit": "credits",
+          "CreateTime": 1794931311000,
+          "CycleStartTime": "2026-11-18 00:00:48",
+          "CycleEndTime": "2026-12-18 00:00:47",
+          "DeductionStartTime": 1794931248000,
+          "DeductionEndTime": 1797523247000,
+          "FeeType": 1,
+          "Region": "ap-others",
+          "Zone": "ap-others-4",
+          "OriginUnit": "credits",
+          "PackageCode": "TCACA_code_007_nzdH5h4Nl0",
+          "PackageName": "Buddy AI个人国内运营裂变包",
+          "PackageType": "",
+          "PkgSourceType": 0,
+          "ProductCode": "p_tcaca",
+          "ProductName": "腾讯云代码助手",
+          "SubProductCode": "sp_tcaca_codebuddyide_bonus_pack",
+          "SubProductName": "腾讯云代码助手 (IDE) - 赠送包",
+          "CapacityRemain": 0,
+          "CapacityUsed": 0,
+          "CapacitySize": 0,
+          "CycleCapacityRemain": 0,
+          "CycleCapacitySize": 100,
+          "CycleCapacityUsed": 100,
+          "RemainCycles": 0,
+          "TotalCycles": 0,
+          "ResourceCycleId": 2,
+          "ResourceId": "res-2",
+          "ResourceType": "2",
+          "Status": 3,
+          "Threshold": 0,
+          "SupportAutoRenew": 0,
+          "SupportManualRenew": 0,
+          "AutoRenewFlag": 0,
+          "ExpiredTime": "2026-12-16 17:21:09",
+          "DeductionProperties": null,
+          "AutoRenewTimeUnit": "",
+          "AutoRenewTimeSpan": 0,
+          "RegionId": 47,
+          "ZoneId": 470004,
+          "CapacitySizePrecise": "",
+          "CapacityRemainPrecise": "",
+          "CapacityUsedPrecise": "",
+          "CycleCapacitySizePrecise": "100",
+          "CycleCapacityRemainPrecise": "0",
+          "CycleCapacityUsedPrecise": "100",
+          "AccountAttributes": [
+            {
+              "Key": "grantSource",
+              "Value": "daily_checkin",
+              "Type": 3
+            },
+            {
+              "Key": "payerType",
+              "Value": "0",
+              "Type": 5
+            },
+            {
+              "Key": "payerUin",
+              "Value": "100000000001",
+              "Type": 5
+            },
+            {
+              "Key": "grantReason",
+              "Value": "Buddy 加油站签到",
+              "Type": 0
+            }
+          ]
+        },
+        {
+          "AccountId": 1003,
+          "Uin": "100000000001",
+          "AppId": 1250000000,
+          "DealName": "deal-3",
+          "CapacityType": 4,
+          "CapacityUnit": "credits",
+          "CreateTime": 1789974010000,
+          "CycleStartTime": "2026-12-01 00:00:00",
+          "CycleEndTime": "2026-12-31 23:59:59",
+          "DeductionStartTime": 1789974010000,
+          "DeductionEndTime": 2050297209000,
+          "FeeType": 1,
+          "Region": "ap-others",
+          "Zone": "ap-others-4",
+          "OriginUnit": "credits",
+          "PackageCode": "TCACA_code_008_cfWoLwvjU4",
+          "PackageName": "Buddy AI个人体验版",
+          "PackageType": "",
+          "PkgSourceType": 0,
+          "ProductCode": "p_tcaca",
+          "ProductName": "腾讯云代码助手",
+          "SubProductCode": "sp_tcaca_codebuddy_ide",
+          "SubProductName": "腾讯云代码助手 (IDE)",
+          "CapacityRemain": 0,
+          "CapacityUsed": 0,
+          "CapacitySize": 0,
+          "CycleCapacityRemain": 500,
+          "CycleCapacitySize": 500,
+          "RemainCycles": 0,
+          "TotalCycles": 1,
+          "ResourceCycleId": 3,
+          "ResourceId": "res-3",
+          "ResourceType": "2",
+          "Status": 0,
+          "Threshold": 0,
+          "SupportAutoRenew": 0,
+          "SupportManualRenew": 0,
+          "AutoRenewFlag": 0,
+          "ExpiredTime": "",
+          "DeductionProperties": null,
+          "AutoRenewTimeUnit": "",
+          "AutoRenewTimeSpan": 0,
+          "RegionId": 47,
+          "ZoneId": 470004,
+          "CapacitySizePrecise": "",
+          "CapacityRemainPrecise": "",
+          "CapacityUsedPrecise": "",
+          "CycleCapacitySizePrecise": "500",
+          "CycleCapacityRemainPrecise": "500",
+          "CycleCapacityUsedPrecise": "0",
+          "AccountAttributes": [
+            {
+              "Key": "payerType",
+              "Value": "0",
+              "Type": 5
+            },
+            {
+              "Key": "payerUin",
+              "Value": "100000000001",
+              "Type": 5
+            }
+          ]
+        }
+      ],
+      "TotalCount": 3
+    }
+  }
+}

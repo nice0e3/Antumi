@@ -1,0 +1,11 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "antumi-harmony",
+  "version": "0.1.0",
+  "description": "Antumi phone app for HarmonyOS NEXT",
+  "main": "",
+  "author": "",
+  "license": "AGPL-3.0-only",
+  "dependencies": {},
+  "devDependencies": {}
+}

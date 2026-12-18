@@ -1,0 +1,35 @@
+{
+  "id": "example.tracker",
+  "version": "0.1.0",
+  "name": "Example Tracker",
+  "description": "示例任务来源：返回一条演示事项。",
+  "translations": {
+    "en": {
+      "name": "Example Tracker",
+      "description": "An example task source that returns one demo item."
+    }
+  },
+  "engines": {
+    "antumi": ">=0.15.11 <1.0.0"
+  },
+  "contributes": {
+    "sources": [
+      {
+        "id": "example",
+        "name": "Example",
+        "settings": []
+      }
+    ]
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "access": {
+    "antumi": [],
+    "network": [],
+    "files": [],
+    "processes": []
+  },
+  "env": []
+}

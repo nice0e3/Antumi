@@ -1,0 +1,42 @@
+/* The runtime location at the top of the sidebar: the machine or server the backend runs on. It is
+   the one entry that says where everything else comes from, so it reads larger than the others. */
+.backend-location-menu { position: relative; }
+.backend-location-menu:not([data-compact]) {
+  margin-top: 8px;
+  padding: 8px 10px 8px 12px;
+  background: var(--surface-muted);
+  border-radius: var(--radius);
+}
+.backend-location-menu:not([data-compact]):hover { background: var(--fill-2); }
+.backend-location-menu:not([data-compact]) > svg:first-child { width: 18px; height: 18px; }
+.backend-location-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.backend-location-menu:not([data-compact]) > svg:last-of-type {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  margin-left: auto;
+  opacity: 0.55;
+}
+
+/* A soft hairline under the switcher, so the entries below read as another group. */
+.backend-location-menu-divider {
+  height: 1px;
+  margin: 8px 12px 4px;
+  background: linear-gradient(90deg, transparent, var(--border) 12%, var(--border) 88%, transparent);
+}
+
+.backend-location-menu-head-title {
+  padding: 8px 10px 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}

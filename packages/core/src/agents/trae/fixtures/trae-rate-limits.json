@@ -1,0 +1,49 @@
+{
+  "personalPlan": {
+    "type": "active",
+    "remainingPercent": 42.5,
+    "endsAt": 1800000000
+  },
+  "rateLimits": {
+    "limitId": "trae_personal",
+    "limitName": null,
+    "planType": "pro",
+    "primary": {
+      "usedPercent": 12,
+      "windowDurationMins": 300,
+      "resetsAt": 1800000000
+    },
+    "secondary": {
+      "usedPercent": 7,
+      "windowDurationMins": 10080,
+      "resetsAt": 1800600000
+    },
+    "credits": {
+      "hasCredits": true,
+      "unlimited": false,
+      "balance": "1234.567890"
+    }
+  },
+  "rateLimitsByLimitId": {
+    "trae_personal": {
+      "limitId": "trae_personal",
+      "limitName": null,
+      "planType": "pro",
+      "primary": {
+        "usedPercent": 12,
+        "windowDurationMins": 300,
+        "resetsAt": 1800000000
+      },
+      "secondary": {
+        "usedPercent": 7,
+        "windowDurationMins": 10080,
+        "resetsAt": 1800600000
+      },
+      "credits": {
+        "hasCredits": true,
+        "unlimited": false,
+        "balance": "1234.567890"
+      }
+    }
+  }
+}

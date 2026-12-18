@@ -1,0 +1,62 @@
+{
+  "id": "example.changed-files",
+  "version": "0.1.0",
+  "name": "改动文件",
+  "description": "在面板里按状态列出当前任务改了哪些文件，并能把文件数标在任务上。",
+  "translations": {
+    "en": {
+      "name": "Changed files",
+      "description": "Lists the files the open task changed, by state, in a panel, and can badge the task with the count."
+    }
+  },
+  "engines": {
+    "antumi": ">=0.23.3-beta.3 <1.0.0"
+  },
+  "contributes": {
+    "views": [
+      {
+        "id": "changes",
+        "slot": "panel",
+        "title": "改动文件",
+        "translations": { "en": { "title": "Changed files" } },
+        "render": "declarative"
+      },
+      {
+        "id": "review",
+        "slot": "overview",
+        "title": "待评审",
+        "translations": { "en": { "title": "In review" } },
+        "render": "declarative"
+      }
+    ],
+    "commands": [
+      {
+        "id": "badgeCount",
+        "title": "把文件数标在任务上",
+        "translations": { "en": { "title": "Badge the task with its file count" } }
+      }
+    ]
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "access": {
+    "antumi": [
+      {
+        "scope": "workspace:read",
+        "why": "读取任务或对话改动了哪些文件（只读文件名和行数，不读内容）",
+        "translations": { "en": { "why": "Reads which files a task or conversation changed (names and line counts, not contents)" } }
+      },
+      {
+        "scope": "tasks:read",
+        "why": "统计评审中的任务，并在任务上显示徽标",
+        "translations": { "en": { "why": "Counts tasks in review and badges a task" } }
+      }
+    ],
+    "network": [],
+    "files": [],
+    "processes": []
+  },
+  "env": []
+}

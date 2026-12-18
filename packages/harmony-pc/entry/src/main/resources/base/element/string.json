@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Antumi for HarmonyOS NEXT"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Antumi"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Antumi"
+    },
+    {
+      "name": "full_disk_reason",
+      "value": "申请全盘权限以读取 harmonybrew 与项目目录"
+    }
+  ]
+}

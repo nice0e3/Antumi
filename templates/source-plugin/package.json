@@ -1,0 +1,26 @@
+{
+  "name": "antumi-plugin-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@antumi/plugin-sdk": "^0.14.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.2",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2",
+    "typescript": "7.0.2",
+    "vitest": "5.0.1"
+  }
+}

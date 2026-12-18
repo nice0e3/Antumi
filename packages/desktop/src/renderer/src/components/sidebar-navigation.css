@@ -1,0 +1,55 @@
+/* The menu collapsed to icons, beside the conversation list. The entries are the sidebar's own,
+   shown here by their icon, with names on hover. */
+.sidebar-navigation { width: var(--sidebar-navigation-width); flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; padding: 8px 0; }
+.sidebar-navigation-items { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 0; }
+.sidebar-navigation-footer { flex-shrink: 0; padding-top: 8px; }
+.sidebar-navigation-separator { height: 1px; margin: 12px; background: var(--border); }
+.sidebar-navigation .inbox-entry { position: relative; min-height: 40px; justify-content: center; padding: 8px; font-weight: 400; }
+.sidebar-navigation .inbox-entry[aria-current='true'] { color: var(--accent); background: var(--accent-bg); border-color: transparent; box-shadow: none; }
+.sidebar-navigation .inbox-entry > svg { width: 20px; height: 20px; }
+.sidebar-navigation .inbox-entry[aria-current='true'] > svg { color: inherit; }
+.sidebar-navigation .sidebar-navigation-label { display: none; }
+.sidebar-navigation :is(.inbox-entry-count, .inbox-entry-alert) { position: absolute; top: -2px; right: -4px; min-width: 16px; padding: 0 4px; line-height: 16px; font-size: 12px; }
+.sidebar-navigation .sidebar-tasks-entry .inbox-entry { padding: 8px; }
+.sidebar-navigation .sidebar-tasks-add { display: none; }
+.sidebar-navigation .overview-entry { margin-top: 0; }
+.sidebar-navigation [data-tooltip-side='right']::after { top: 50%; right: auto; left: calc(100% + 8px); transform: translateY(-50%); }
+.sidebar-navigation-footer [data-tooltip][aria-expanded='true']::after { display: block; }
+
+/* Scrollable menus clip CSS tooltips; native titles keep names available there. */
+.sidebar-navigation-items [data-tooltip]::after { display: none; }
+
+/* Entry icons move once when the pointer or keyboard reaches them: each part shows what the entry
+   holds. Transform only, so nothing relayouts; still when the system asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .inbox-entry :is(.nav-motion-tile, .nav-motion-tray, .nav-motion-hand, .nav-motion-lead, .nav-motion-left, .nav-motion-right,
+    .nav-motion-col-a, .nav-motion-col-b, .nav-motion-col-c, .nav-motion-dot, .nav-motion-eye, .nav-motion-antenna, .nav-motion-fold-in, .nav-motion-fold-out) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-tile { animation: nav-motion-pop 420ms ease-in-out; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-tile:nth-child(2) { animation-delay: 60ms; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-tile:nth-child(3) { animation-delay: 120ms; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-tile:nth-child(4) { animation-delay: 180ms; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-tray { animation: nav-motion-drop 460ms ease-in-out; --nav-move: 1.6px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-hand { animation: nav-motion-turn 700ms ease-in-out; transform-box: view-box; transform-origin: 10px 10px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-lead { animation: nav-motion-lift 460ms ease-in-out; --nav-move: -1.2px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-left { animation: nav-motion-slide 460ms ease-in-out; --nav-move: -1.3px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-right { animation: nav-motion-slide 460ms ease-in-out; --nav-move: 1.3px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-col-a { animation: nav-motion-lift 520ms ease-in-out; --nav-move: -2px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-col-b { animation: nav-motion-lift 520ms ease-in-out 70ms; --nav-move: 2px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-col-c { animation: nav-motion-lift 520ms ease-in-out 140ms; --nav-move: -2px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-dot { animation: nav-motion-lift 420ms ease-in-out; --nav-move: -2.2px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-dot:nth-child(2) { animation-delay: 90ms; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-dot:nth-child(3) { animation-delay: 180ms; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-eye { animation: nav-motion-blink 520ms ease-in-out; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-antenna { animation: nav-motion-lift 520ms ease-in-out; --nav-move: -1px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-fold-in { animation: nav-motion-slide 420ms ease-in-out; --nav-move: -1.6px; }
+  .inbox-entry:is(:hover, :focus-visible) .nav-motion-fold-out { animation: nav-motion-slide 420ms ease-in-out; --nav-move: 1.6px; }
+}
+@keyframes nav-motion-pop { 40% { transform: scale(0.78); } }
+@keyframes nav-motion-drop { 40% { transform: translateY(var(--nav-move)); } }
+@keyframes nav-motion-lift { 40% { transform: translateY(var(--nav-move)); } }
+@keyframes nav-motion-slide { 40% { transform: translateX(var(--nav-move)); } }
+@keyframes nav-motion-blink { 35%, 55% { transform: scaleY(0.1); } }
+@keyframes nav-motion-turn { to { transform: rotate(360deg); } }

@@ -1,0 +1,487 @@
+/* Danmaku overlay stage: click-through except explicit jump actions on pinned reminders.
+   Every colour is a palette token, so the overlay follows the user's palette and theme. Lines move
+   all the time, up to 24 at once: nothing that moves blurs what is behind it, and only pinned
+   banners and spotlight lines loop. */
+.danmaku-stage {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 48;
+  transition: opacity 0.22s ease;
+  /* A see-through surface stands in for a backdrop blur, which would re-blur every frame. */
+  --dm-glass: color-mix(in oklab, var(--surface) 86%, transparent);
+  --dm-glass-line: color-mix(in oklab, var(--text) 14%, transparent);
+  /* Dark in both themes: --text turns white in dark. */
+  --dm-shade: light-dark(color-mix(in oklab, var(--text) 16%, transparent), color-mix(in oklab, var(--bg) 72%, transparent));
+  --dm-sheen: light-dark(color-mix(in oklab, var(--surface) 60%, transparent), color-mix(in oklab, var(--text) 20%, transparent));
+}
+
+.danmaku-stage[data-contained='true'] {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.danmaku-stage[data-hidden='true'] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Feather the right edge when clipped against the native Electron WebContentsView browser panel. */
+.danmaku-stage[data-clipped-right='true'] {
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
+@keyframes danmaku-shimmer {
+  0% { transform: translateX(-140%) skewX(-24deg); }
+  100% { transform: translateX(280%) skewX(-24deg); }
+}
+
+@keyframes danmaku-breathe {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes danmaku-sparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  50% { transform: scale(1.22) rotate(16deg); opacity: 1; }
+}
+
+.danmaku-item {
+  /* --dm-hue is what marks a line; skins read it, so a variant sets it once for all four. */
+  --dm-hue: var(--accent);
+  --dm-ink: color-mix(in oklab, var(--dm-hue) 62%, var(--text));
+  --dm-boost: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.25em 0.75em;
+  white-space: nowrap;
+  line-height: 1.32;
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: calc(var(--dm-size, 16px) * var(--dm-scale, 1) * var(--dm-boost));
+  color: var(--text);
+  opacity: var(--dm-opacity, 0.94);
+  will-change: transform, opacity;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.danmaku-item[data-pop='1'] { --dm-hue: var(--info); }
+.danmaku-item[data-pop='2'] { --dm-hue: var(--status-done); }
+.danmaku-item[data-pop='3'] { --dm-hue: var(--warning); }
+.danmaku-item[data-variant='progress'] { --dm-hue: var(--info); }
+.danmaku-item[data-tone='roast'] { --dm-tone: var(--danger); }
+.danmaku-item[data-tone='encourage'] { --dm-tone: var(--status-done); }
+.danmaku-item[data-tone='custom'] { --dm-tone: var(--accent); }
+.danmaku-item:is([data-variant='highlight'], [data-variant='spotlight']) { --dm-hue: var(--dm-tone, var(--accent)); }
+.danmaku-item[data-variant='milestone'] { --dm-hue: var(--status-done); }
+.danmaku-item[data-variant='alert'] { --dm-hue: var(--warning); }
+
+.danmaku-text {
+  overflow: visible;
+}
+
+.danmaku-agent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+}
+
+.danmaku-agent svg,
+.danmaku-agent img {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.danmaku-spark-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  animation: danmaku-sparkle 1.5s ease-in-out infinite;
+}
+
+.danmaku-badge {
+  font-size: 0.76em;
+  font-weight: 800;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--dm-hue) 18%, transparent);
+  color: var(--dm-ink);
+}
+
+.danmaku-source {
+  font-size: 0.8em;
+  opacity: 0.82;
+  font-weight: 600;
+  padding-right: 4px;
+  border-right: 1px solid currentColor;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.danmaku-jump {
+  pointer-events: auto;
+  cursor: pointer;
+  margin-left: 4px;
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 0.78em;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  background: color-mix(in oklab, currentColor 10%, transparent);
+  color: inherit;
+  flex-shrink: 0;
+  transition: background 0.12s ease;
+}
+
+.danmaku-jump:hover {
+  background: color-mix(in oklab, currentColor 20%, transparent);
+}
+
+.danmaku-jump:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.danmaku-queue-more {
+  font-size: 0.76em;
+  font-weight: 700;
+  padding: 0.1em 0.55em;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--dm-hue) 22%, transparent);
+  color: var(--dm-ink);
+  flex-shrink: 0;
+}
+
+.danmaku-dismiss {
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45em;
+  height: 1.45em;
+  margin-left: 2px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, currentColor 36%, transparent);
+  background: transparent;
+  color: inherit;
+  font-family: var(--font);
+  font-size: 0.85em;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: background 0.12s ease;
+}
+
+.danmaku-dismiss:hover {
+  background: color-mix(in oklab, currentColor 16%, transparent);
+}
+
+.danmaku-dismiss:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ================= SKIN 1: GLASS, a quiet translucent chip ================= */
+.danmaku-item[data-skin='glass'] {
+  border-radius: 999px;
+  background: var(--dm-glass);
+  border: 1px solid var(--dm-glass-line);
+  box-shadow: 0 4px 12px var(--dm-shade);
+}
+
+.danmaku-item[data-skin='glass'][data-pop] {
+  border-color: color-mix(in oklab, var(--dm-hue) 50%, transparent);
+}
+
+.danmaku-item[data-skin='glass'][data-variant='progress'] {
+  border-left: 3px solid var(--dm-hue);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--dm-hue) 16%, transparent), transparent 65%), var(--dm-glass);
+}
+
+.danmaku-item[data-skin='glass']:is([data-variant='highlight'], [data-variant='milestone'], [data-variant='alert']) {
+  border-color: color-mix(in oklab, var(--dm-hue) 70%, transparent);
+  background: color-mix(in oklab, var(--dm-hue) 16%, var(--dm-glass));
+  box-shadow: 0 4px 16px color-mix(in oklab, var(--dm-hue) 26%, transparent);
+}
+
+/* A pinned banner stands still, so it can afford a light blur. */
+.danmaku-item[data-skin='glass']:is([data-variant='milestone'], [data-variant='alert']) {
+  border-width: 2px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ================= SKIN 2: NEON, a slanted chip glowing in the line's hue ================= */
+.danmaku-item[data-skin='neon'] {
+  padding-inline: 0.9em;
+  border-radius: var(--radius-xs);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  border: 1px solid var(--dm-hue);
+  background: linear-gradient(110deg, color-mix(in oklab, var(--dm-hue) 20%, var(--surface)), var(--surface) 70%);
+  color: var(--dm-ink);
+  /* The clip-path would cut an outer glow, so it glows inside; on dark text a glow only smudges. */
+  box-shadow: inset 0 0 12px color-mix(in oklab, var(--dm-hue) 28%, transparent);
+  text-shadow: 0 0 8px light-dark(transparent, color-mix(in oklab, var(--dm-hue) 55%, transparent));
+}
+
+.danmaku-item[data-skin='neon']:is([data-variant='highlight'], [data-variant='milestone'], [data-variant='alert']) {
+  border-width: 1.5px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--dm-hue) 36%, var(--surface)), color-mix(in oklab, var(--dm-hue) 12%, var(--surface)));
+  box-shadow: inset 0 0 16px color-mix(in oklab, var(--dm-hue) 40%, transparent);
+}
+
+.danmaku-item[data-skin='neon'] .danmaku-badge {
+  font-family: var(--mono);
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in oklab, var(--dm-hue) 60%, transparent);
+  text-shadow: none;
+}
+
+/* ================= SKIN 3: CINEMA, outlined text with no chip ================= */
+.danmaku-item[data-skin='cinema'] {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  overflow: visible;
+  /* Stroke painted under the fill: the classic outline in one effect instead of stacked shadows. */
+  -webkit-text-stroke: 0.15em var(--bg);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 4px var(--dm-shade);
+}
+
+.danmaku-item[data-skin='cinema']:not([data-variant='milestone'], [data-variant='alert'], [data-variant='spotlight']) {
+  padding: 0.1em 0.3em;
+}
+
+/* Rotating colours: chatter pops and progress take the palette's status hues, highlights their tone. */
+.danmaku-item[data-skin='cinema']:is([data-pop], [data-variant='progress'], [data-variant='highlight']) {
+  color: color-mix(in oklab, var(--dm-hue) 88%, var(--text));
+}
+
+.danmaku-item[data-skin='cinema'][data-variant='highlight'] {
+  --dm-boost: 1.24;
+  font-weight: 900;
+}
+
+.danmaku-item[data-skin='cinema']:is([data-variant='milestone'], [data-variant='alert']) {
+  overflow: hidden;
+  border-radius: 999px;
+  color: var(--dm-ink);
+  background: color-mix(in oklab, var(--dm-hue) 12%, var(--surface));
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--dm-hue) 30%, transparent);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+.danmaku-item[data-skin='cinema'] .danmaku-badge {
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+/* ================= SKIN 4: STICKER, a solid chip with a hard edge ================= */
+.danmaku-item[data-skin='sticker'] {
+  --dm-edge: color-mix(in oklab, var(--dm-hue) 50%, var(--text));
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--dm-hue) 16%, var(--surface));
+  color: var(--dm-ink);
+  border: 2px solid var(--dm-edge);
+  box-shadow: 3px 3px 0 var(--dm-edge);
+  font-weight: 700;
+}
+
+.danmaku-item[data-skin='sticker'][data-variant='highlight'] {
+  font-weight: 900;
+  background: color-mix(in oklab, var(--dm-hue) 26%, var(--surface));
+  box-shadow: 4px 4px 0 var(--dm-edge);
+}
+
+.danmaku-item[data-skin='sticker']:is([data-variant='milestone'], [data-variant='alert']) {
+  font-weight: 900;
+  background: color-mix(in oklab, var(--dm-hue) 28%, var(--surface));
+  box-shadow: 5px 5px 0 var(--dm-edge);
+}
+
+/* ================= Variant sizes, shared by every skin ================= */
+.danmaku-item[data-variant='highlight'] {
+  --dm-boost: 1.16;
+  font-weight: 800;
+  padding: 0.4em 1em;
+}
+
+/* Pinned top/bottom banners (completed / awaiting / failed) are the strongest lines. */
+.danmaku-item:is([data-variant='milestone'], [data-variant='alert']) {
+  --dm-boost: 1.28;
+  font-weight: 800;
+  gap: 0.5em;
+  padding: 0.5em 1.2em;
+  max-width: min(860px, 90vw);
+  letter-spacing: 0.015em;
+}
+
+.danmaku-item:is([data-variant='milestone'], [data-variant='alert']) .danmaku-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.danmaku-item:is([data-variant='milestone'], [data-variant='alert']) .danmaku-agent {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.danmaku-item:is([data-variant='milestone'], [data-variant='alert']) .danmaku-agent svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.danmaku-item:is([data-variant='milestone'], [data-variant='alert']) .danmaku-badge {
+  background: color-mix(in oklab, var(--dm-hue) 28%, transparent);
+}
+
+.danmaku-item:is([data-variant='milestone'], [data-variant='alert']) .danmaku-jump {
+  padding: 0.18em 0.72em;
+  font-size: 0.8em;
+}
+
+/* ================= SPOTLIGHT: the one bright scrolling line, same in every skin ================= */
+.danmaku-item[data-variant='spotlight'] {
+  --dm-boost: 1.22;
+  padding: 0.4em 1em;
+  border-radius: 999px;
+  clip-path: none;
+  overflow: hidden;
+  font-weight: 800;
+  color: var(--dm-ink);
+  border: 1.5px solid var(--dm-hue);
+  background: linear-gradient(105deg, color-mix(in oklab, var(--dm-hue) 30%, var(--surface)), color-mix(in oklab, var(--accent) 18%, var(--surface)));
+  box-shadow: 0 4px 16px color-mix(in oklab, var(--dm-hue) 36%, transparent);
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+.danmaku-item[data-variant='spotlight'] .danmaku-badge {
+  background: var(--surface);
+}
+
+/* Sheen: spotlight sweeps on a loop; done sweeps once and then stands still. */
+.danmaku-item:is([data-variant='spotlight'], [data-variant='milestone'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(90deg, transparent, var(--dm-sheen), transparent);
+  pointer-events: none;
+}
+
+.danmaku-item[data-variant='spotlight']::after {
+  animation: danmaku-shimmer 2.6s ease-in-out infinite;
+}
+
+.danmaku-item[data-variant='milestone']::after {
+  animation: danmaku-shimmer 1.6s ease-out 0.4s both;
+}
+
+/* Waiting or failed breathes, like a chat waiting in the session list; behind the text. */
+.danmaku-item[data-variant='alert']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--dm-hue) 22%, transparent);
+  pointer-events: none;
+  animation: danmaku-breathe 2.4s ease-in-out infinite alternate;
+}
+
+/* Floating popup stack (centered inside the configured display zone, shifted below any top banner). */
+.danmaku-popup-stack {
+  position: absolute;
+  top: calc(14px + var(--dm-popup-top-offset, 0px));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-height: max(60px, calc(var(--dm-area, 55%) - 24px - var(--dm-popup-top-offset, 0px)));
+  z-index: 3;
+  pointer-events: none;
+  transition: top 0.16s ease;
+}
+
+.danmaku-popup-stack .danmaku-item {
+  position: relative;
+  left: auto;
+  top: auto;
+  max-width: min(860px, 100%);
+}
+
+.danmaku-popup-stack .danmaku-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pinned top/bottom centered reminders */
+.danmaku-pinned-top,
+.danmaku-pinned-bottom {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.danmaku-pinned-top { top: 12px; }
+.danmaku-pinned-bottom { bottom: 64px; }
+.danmaku-stage[data-contained='true'] .danmaku-pinned-bottom { bottom: 16px; }
+
+.danmaku-pinned-top .danmaku-item,
+.danmaku-pinned-bottom .danmaku-item {
+  position: relative;
+  left: auto;
+  top: auto;
+  /* Of the stage, not the window: the settings preview is far narrower. */
+  max-width: min(860px, 100%);
+}
+
+/* Reduced motion & background rest */
+:root[data-resting] .danmaku-item::after,
+:root[data-resting] .danmaku-spark-icon {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-stage,
+  .danmaku-popup-stack,
+  .danmaku-jump,
+  .danmaku-dismiss {
+    transition: none;
+  }
+  .danmaku-item::after,
+  .danmaku-spark-icon {
+    animation: none;
+  }
+  /* The alert's tint stays as a still hint; a sheen standing still would just be a smudge. */
+  .danmaku-item:is([data-variant='spotlight'], [data-variant='milestone'])::after {
+    display: none;
+  }
+}

@@ -1,0 +1,77 @@
+appId: dev.antumi.desktop
+productName: Antumi
+directories:
+  output: dist
+# Everything the renderer and main need is compiled into out/; the backend ships as plain files
+# under Resources/backend instead, where forked Node processes can read them (asar cannot be).
+files:
+  - out/**
+  - '!out/backend/**'
+# node-pty is named directly: a from under a node_modules path sidesteps the matcher's
+# built-in node_modules exclusion, which silently dropped it from backend/.
+extraResources:
+  - from: build
+    to: icons
+    filter: ['icon-win.png', 'icon-win.ico']
+  - from: out/backend
+    to: backend
+    filter: ['*.mjs']
+  - from: out/backend/plugins
+    to: backend/plugins
+  - from: out/backend/node_modules/node-pty
+    to: backend/node_modules/node-pty
+  # The backend as another Linux machine runs it: a WSL distro on Windows, an SSH host anywhere
+  # (docs/WSL.md, docs/REMOTE.md), packed on Linux by pack-linux-backend. A build made without it
+  # simply offers neither.
+  - from: build/linux-backend
+    to: linux-backend
+# All native code arrives prebuilt (node-pty via bundle-backend); nothing to rebuild.
+npmRebuild: false
+# With no certificate the mac app would ship a broken signature and get no system notifications.
+afterPack: scripts/mac-adhoc-sign.mjs
+mac:
+  category: public.app-category.developer-tools
+  extendInfo:
+    NSMicrophoneUsageDescription: Antumi uses the microphone for built-in voice input in chat composers.
+  # From docs/branding/antumi-icon-knot.png, laid on macOS's icon grid: an 824px rounded square on a
+  # 1024px canvas, with room for its shadow.
+  icon: build/icon.png
+  # Every installer is named <version>-<os>-<arch>, so a download says which system it is for. The
+  # name must keep ending in -<arch>.<ext>: installed versions pick their update by that ending.
+  artifactName: ${productName}-${version}-macos-${arch}.${ext}
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+win:
+  # Prebuilt multi-size ICO from build/icon-win.png (edge-to-edge without macOS's grid margin/shadow).
+  # Letting electron-builder convert the PNG produces one >64 KiB 256px PNG frame, whose RT_GROUP_ICON
+  # dwBytesInRes app-builder's rcedit truncates to 16 bits, clipping the window and taskbar icons.
+  icon: build/icon-win.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+# Per user, under %LOCALAPPDATA%\Programs, like the agents' own CLIs: no administrator needed.
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-windows-${arch}.${ext}
+# AppImage runs without installing; the deb sets up chrome-sandbox, which Electron needs where
+# unprivileged user namespaces are off (Ubuntu 23.10 and later). Built on Linux: see bundle-backend.
+linux:
+  executableName: antumi
+  icon: build/icon-win.png
+  category: Development
+  maintainer: flyhero
+  synopsis: Task-first multi-agent manager
+  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64

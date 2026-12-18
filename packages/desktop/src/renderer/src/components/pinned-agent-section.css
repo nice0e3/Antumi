@@ -1,0 +1,16 @@
+/* The 智能体 section atop the conversation list: a group like the others, whose rows are the pinned
+   agents, each a family's root (folded by the arrow after its age) with what runs as it under it. */
+.pinned-agent { position: relative; }
+/* How it stands, in the colour its ring has. */
+.pinned-agent-row .conversation-live[data-state='running'] { color: var(--status-running); }
+/* Something of the agent's is unread, whatever its ring says: the accent, as an unseen conversation's. */
+.pinned-agent-unread { flex-shrink: 0; width: 6px; height: 6px; margin-bottom: 5px; border-radius: 50%; background: var(--accent); }
+.conversation-list[data-density='compact'] .pinned-agent-unread { margin-bottom: 0; }
+/* Its rows sit in the section's own column, no list padding of their own. */
+.conversation-list .pinned-agent-items { padding: 0; }
+/* Its rows step in as a family's children do (styles.css, .conversation-family-child); one that is
+   itself a child of another of its rows steps in once more, its elbow from that row's mark. */
+.conversation-group[data-tree] .pinned-agent-items > .conversation-family-child > .conversation-row { padding-left: 43px; }
+.conversation-group[data-tree] .pinned-agent-items > .conversation-family-child > .conversation-row::after { left: 35px; }
+.conversation-list[data-density='comfortable'] .conversation-group[data-tree] .pinned-agent-items > .conversation-family-child > .conversation-row { padding-left: 55px; }
+.conversation-list[data-density='comfortable'] .conversation-group[data-tree] .pinned-agent-items > .conversation-family-child > .conversation-row::after { left: 47px; width: 7px; }
