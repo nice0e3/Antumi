@@ -273,6 +273,16 @@ export function AgentProfileEditor({ profile, seed, template, copyFrom, imported
     const missing = selected.filter((id) => !group.available.some((item) => item.id === id))
     return { ...group, selected, missing }
   }) : []
+  // A fallback has to be a real worker in the same team and, for development work, able to
+  // change files. Keep a saved value that no longer qualifies selectable so it can be cleared.
+  const fallbackCandidates = Object.values(profiles).filter((item) => item.id !== profile?.id
+    && item.archivedAt === null && !forChannels(item) && takesWork(item)
+    && (fields.capability !== 'develop' || item.capability === 'develop'))
+  const fallbackMissing = Boolean(fields.fallbackProfileId)
+    && !fallbackCandidates.some((item) => item.id === fields.fallbackProfileId)
+  const fallbackName = fields.fallbackProfileId
+    ? profiles[fields.fallbackProfileId]?.name ?? fields.fallbackProfileId
+    : null
   // An agent for a chat platform is one its agent kind can run on each of its connections as set.
   const opens = channelOpen ? ownedChannels.map((channel) => channel.open === true) : null
   const blocker = channelsEnabled ? channelBlocker(fields, opens) : null
@@ -476,6 +486,13 @@ export function AgentProfileEditor({ profile, seed, template, copyFrom, imported
             {section.items.map((item) => <label key={item.id} className="agent-profile-check"><input type="checkbox" checked={selected.includes(item.id)} onChange={(event) => setFields({ ...fields, [field]: event.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id) })} />{item.name}</label>)}
           </Fragment>)}
         </ListRow>)}
+      {!lockedDown && <SettingRow id={`${formId}-fallback-label`} label={t('ProfileEditor.fallback')} hint={fallbackMissing ? t('ProfileEditor.fallbackMissing') : t('ProfileEditor.fallbackHint')} tip={t('ProfileEditor.fallbackTip')}>
+        <select id={`${formId}-fallback`} className="input" aria-label={t('ProfileEditor.fallback')} value={fields.fallbackProfileId ?? ''} onChange={(event) => { const value = event.target.value; setFields({ ...fields, fallbackProfileId: value || null }) }}>
+          <option value="">{t('ProfileEditor.fallbackNone')}</option>
+          {fallbackMissing && fields.fallbackProfileId && <option value={fields.fallbackProfileId}>{t('ProfileEditor.fallbackUnavailable', { name: fallbackName ?? fields.fallbackProfileId })}</option>}
+          {fallbackCandidates.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </SettingRow>}
     </div>
     {!lockedDown && <div className="profile-editor-group">
       <h4>{t('ProfileEditor.groupRules')}<InfoTip text={t('AgentTemplates.toolsHint')} /></h4>

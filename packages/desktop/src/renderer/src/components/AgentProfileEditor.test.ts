@@ -63,6 +63,23 @@ it('warns an agent that only dispatches that it has no one to dispatch to', () =
   expect(page()).not.toContain('还没有可调用的智能体或团队')
 })
 
+it('lets a profile choose one compatible fallback agent for a content refusal', () => {
+  const helper = AgentProfile.parse({ ...profile, id: '33333333-3333-4333-8333-333333333333', name: '帮手' })
+  const reader = AgentProfile.parse({ ...profile, id: '44444444-4444-4444-8444-444444444444', name: '只读帮手', capability: 'readOnly' })
+  useCore.setState({ agentProfiles: { [profile.id]: { ...profile, fallbackProfileId: helper.id }, [helper.id]: helper, [reader.id]: reader } })
+  openAgentProfile(profile.id)
+  const markup = page()
+  expect(markup).toContain('被拒答后交给谁兜底')
+  const picker = /<select[^>]*aria-label="被拒答后交给谁兜底"[^>]*>[\s\S]*?<\/select>/.exec(markup)?.[0] ?? ''
+  expect(picker).toContain('不设兜底')
+  expect(picker).toContain('帮手')
+  expect(picker).not.toContain('只读帮手')
+  expect(picker).toContain(`value="${helper.id}"`)
+
+  useCore.setState({ agentProfiles: { [profile.id]: { ...profile, fallbackProfileId: '55555555-5555-4555-8555-555555555555' } } })
+  expect(page()).toContain('不可用作兜底')
+})
+
 it('keeps each permission with what it governs: the mode by the agent and model, delegating unattended by the agents it may call, saving to memory in memory', () => {
   openAgentProfile(profile.id)
   const markup = page()
