@@ -86,6 +86,12 @@ export const SquadWork = z.object({
   error: z.string().nullable(),
   delivered: z.boolean(),
   retryOf: z.string().uuid().nullable().optional(),
+  // A refused task is retried by asking the leader to split it into smaller tasks. Each
+  // split adds one to refusalRound; after three, the original instruction goes to the
+  // refused member's fallback once. Zero is the original work before its first split.
+  splitOf: z.string().uuid().nullable().optional(),
+  refusalRound: z.number().int().min(0).max(3).nullable().optional(),
+  refusalRootId: z.string().uuid().nullable().optional(),
   createdAt: z.number(),
   updatedAt: z.number()
 })

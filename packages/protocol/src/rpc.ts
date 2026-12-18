@@ -559,7 +559,7 @@ export const rpcMethods = {
   'squads.setMemberModel': { params: TaskLaunchOptions.pick({ model: true, effort: true }).required().extend({ id: z.string().uuid(), memberId: z.string().uuid() }), result: SquadRun },
   'squads.retry': { params: z.object({ id: z.string().uuid(), workId: z.string().uuid() }), result: SquadRun },
   'squads.roster': { params: ConversationRef, result: SquadRun.nullable() },
-  'squads.dispatch': { params: ConversationRef.extend({ memberId: z.string().uuid(), instruction: SquadWork.shape.instruction, capability: SquadWork.shape.capability, retryOf: z.string().uuid().optional() }), result: SquadWork },
+  'squads.dispatch': { params: ConversationRef.extend({ memberId: z.string().uuid(), instruction: SquadWork.shape.instruction, capability: SquadWork.shape.capability, retryOf: z.string().uuid().optional(), splitOf: z.string().uuid().optional() }), result: SquadWork },
   'squads.finish': { params: ConversationRef.extend({ summary: z.string().trim().min(1).max(20000) }), result: Ok },
   'git.openProject': { params: z.object({ path: z.string().min(1) }), result: GitProject },
   'git.status': { params: GitTarget, result: GitStatus },

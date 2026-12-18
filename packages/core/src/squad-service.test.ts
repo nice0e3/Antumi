@@ -888,6 +888,69 @@ describe('squad execution', () => {
     })
   })
 
+  it('asks the leader to split a refused work for three rounds, then retries its original instruction with the fallback once', async () => {
+    const fallbackProfile = AgentProfile.parse({ id: id(41), name: 'Fallback', agent: 'claude', capability: 'develop', createdAt: 0, updatedAt: 0, archivedAt: null })
+    const workerProfile = AgentProfile.parse({ id: id(40), name: 'Worker', agent: 'claude', capability: 'develop', fallbackProfileId: fallbackProfile.id, createdAt: 0, updatedAt: 0, archivedAt: null })
+    const profiles = new Map([[workerProfile.id, workerProfile], [fallbackProfile.id, fallbackProfile]])
+    squads.setProfiles((profileId) => profiles.get(profileId)!)
+    await squads.update(squad.id, {
+      ...squad,
+      members: squad.members.map((member) => member.id === id(2) ? { ...member, profileId: workerProfile.id } : member.id === id(3) ? { ...member, profileId: fallbackProfile.id } : member)
+    })
+    await start()
+    const root = await dispatch(id(2))
+    await releaseLeader()
+    const refusal = "I'm sorry, but I can't help with that request."
+    const completeRefusal = async (workId: string, expected: 'failed' | 'cancelled' = 'failed') => {
+      await waitFor(() => current().works.find((work) => work.id === workId)?.state === 'running')
+      const work = current().works.find((each) => each.id === workId)!
+      complete(workSession(work), refusal)
+      await waitFor(() => current().works.find((each) => each.id === workId)?.state === expected)
+      await waitFor(() => current().works.find((each) => each.id === workId)?.delivered === true)
+      return current().works.find((each) => each.id === workId)!
+    }
+
+    const first = await completeRefusal(root.id)
+    expect(first).toMatchObject({ refusalRound: 0, refusalRootId: root.id })
+    expect(first.error).toContain('第 1/3 轮')
+    expect(JSON.stringify(daemon.written(chats.get(leaderId()).sessionId!))).toContain('splitOf')
+    await expect(squads.dispatch(leaderId(), id(2), 'retry the same instruction', 'develop', root.id))
+      .rejects.toMatchObject({ reason: 'squad-refusal-split-required' })
+
+    let parent = first
+    for (let round = 1; round <= 3; round++) {
+      const split = await squads.dispatch(leaderId(), id(2), `smaller part round ${round}`, 'develop', undefined, parent.id)
+      expect(split).toMatchObject({ splitOf: parent.id, refusalRound: round, refusalRootId: root.id })
+      expect(current().works.find((each) => each.id === parent.id)?.state).toBe('cancelled')
+      await releaseLeader()
+      parent = await completeRefusal(split.id, round === 3 ? 'cancelled' : 'failed')
+      if (round < 3) expect(parent.error).toContain(`第 ${round + 1}/3 轮`)
+    }
+
+    await waitFor(() => current().works.some((work) => work.retryOf === root.id))
+    const fallback = current().works.find((work) => work.retryOf === root.id)!
+    expect(fallback.memberId).toBe(id(3))
+    expect(fallback.instruction).toContain(root.instruction)
+    expect(fallback.instruction).toContain('自动改派')
+
+    const countBeforeFallbackResult = current().works.length
+    await completeRefusal(fallback.id)
+    expect(current().works).toHaveLength(countBeforeFallbackResult)
+  })
+
+  it('accepts multiple split children from one refused work in the same round', async () => {
+    await start()
+    const root = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === root.id)!), "I'm sorry, but I can't help with that request.")
+    await waitFor(() => current().works.find((work) => work.id === root.id)?.state === 'failed')
+    const left = await squads.dispatch(leaderId(), id(2), 'Split part A', 'develop', undefined, root.id)
+    const right = await squads.dispatch(leaderId(), id(2), 'Split part B', 'develop', undefined, root.id)
+    expect(left).toMatchObject({ splitOf: root.id, refusalRound: 1, refusalRootId: root.id })
+    expect(right).toMatchObject({ splitOf: root.id, refusalRound: 1, refusalRootId: root.id })
+    expect(current().works.find((work) => work.id === root.id)?.state).toBe('cancelled')
+  })
+
   it('hands read-only work to a member on an agent with no read-only mode', async () => {
     const developer = await squads.create(withAgent(id(2), 'gemini'))
     expect(developer.members[1]).toMatchObject({ agent: 'gemini', capability: 'develop' })
