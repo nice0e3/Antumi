@@ -11,7 +11,7 @@ import { BookIcon, BugIcon, ClockIcon, CloseIcon, CodeIcon, DocumentIcon, FileCh
 import { Segmented } from './SettingsControls'
 import { Spinner } from './Spinner'
 
-const ICONS = { explorer: <SearchIcon />, reviewer: <FileChangesIcon />, debugger: <BugIcon />, tester: <PulseIcon />, planner: <BookIcon />, researcher: <GlobeIcon />, polisher: <PenLineIcon />, weekly: <ClockIcon />, prSummary: <MergeIcon />, pipelineLead: <ListIcon />, pipelineManager: <BookIcon />, pipelineWorker: <CodeIcon />, pipelineFallback: <RotateRightIcon />, pipelinePlanner: <ListIcon />, pipelineAssembler: <MergeIcon />, pipelineReviewer: <ShieldCheckIcon /> }
+const ICONS = { explorer: <SearchIcon />, reviewer: <FileChangesIcon />, debugger: <BugIcon />, tester: <PulseIcon />, planner: <BookIcon />, researcher: <GlobeIcon />, polisher: <PenLineIcon />, weekly: <ClockIcon />, prSummary: <MergeIcon />, pipelineLead: <ListIcon />, pipelineJoiner: <SparkIcon />, pipelineManager: <BookIcon />, pipelineWorker: <CodeIcon />, pipelineFallback: <RotateRightIcon />, pipelinePlanner: <ListIcon />, pipelineAssembler: <MergeIcon />, pipelineReviewer: <ShieldCheckIcon /> }
 const SCENE_LABEL = { all: 'AgentTemplates.sceneAll', develop: 'AgentTemplates.sceneDevelop', writing: 'AgentTemplates.sceneWriting', daily: 'AgentTemplates.sceneDaily', pipeline: 'AgentTemplates.scenePipeline' } as const
 
 type Drafting = { state: 'idle' } | { state: 'asking' } | { state: 'failed'; failure: DraftFailure }

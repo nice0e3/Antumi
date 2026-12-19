@@ -28,14 +28,14 @@ describe('agent role templates', () => {
       expect(second.name).toBe(template.name)
       expect(second.callableProfiles).toEqual([])
     }
-    expect(AGENT_PROFILE_TEMPLATES.filter((item) => item.capability === 'develop').map((item) => item.id)).toEqual(['tester', 'polisher', 'pipelineWorker', 'pipelineFallback'])
+    expect(AGENT_PROFILE_TEMPLATES.filter((item) => item.capability === 'develop').map((item) => item.id)).toEqual(['tester', 'polisher', 'pipelineJoiner', 'pipelineWorker', 'pipelineFallback'])
   })
 
   it('gives every template a scene, each scene some, and the tabs every template once', () => {
     expect(templatesIn('develop').map((item) => item.id)).toEqual(['explorer', 'reviewer', 'debugger', 'tester', 'planner'])
     expect(templatesIn('writing').map((item) => item.id)).toEqual(['researcher', 'polisher'])
     expect(templatesIn('daily').map((item) => item.id)).toEqual(['weekly', 'prSummary'])
-    expect(templatesIn('pipeline').map((item) => item.id)).toEqual(['pipelineLead', 'pipelineManager', 'pipelineWorker', 'pipelineFallback', 'pipelinePlanner', 'pipelineAssembler', 'pipelineReviewer'])
+    expect(templatesIn('pipeline').map((item) => item.id)).toEqual(['pipelineLead', 'pipelineJoiner', 'pipelineManager', 'pipelineWorker', 'pipelineFallback', 'pipelinePlanner', 'pipelineAssembler', 'pipelineReviewer'])
     expect(templatesIn('all')).toHaveLength(AGENT_PROFILE_TEMPLATES.length)
     expect(AGENT_PROFILE_TEMPLATE_SCENES.flatMap((scene) => templatesIn(scene)).map((item) => item.id).sort()).toEqual(AGENT_PROFILE_TEMPLATES.map((item) => item.id).sort())
   })
