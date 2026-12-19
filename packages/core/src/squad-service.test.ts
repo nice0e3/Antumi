@@ -944,6 +944,9 @@ describe('squad execution', () => {
     // Only the leader sees the whole task, so the judgment to hold a piece is asked of it, before
     // it hands the requirement down rather than instead of a refusal grinding three rounds.
     await waitFor(() => said().includes('派活前先自己判断'))
+    // The lead dispatches against its own slots, so it is told how many it has rather than
+    // discovering that work it dispatched only queues.
+    await waitFor(() => said().includes('容量：'))
     const root = await dispatch(id(2))
     await releaseLeader()
     complete(workSession(current().works.find((work) => work.id === root.id)!), "I'm sorry, but I can't help with that request.")

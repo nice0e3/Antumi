@@ -11,7 +11,7 @@ import { squadLeaderPrompt, squadMemberPrompt, squadPlanBrief } from './squad-pr
 import { SquadStore } from './squad-store'
 
 type Events = { squad: (squad: Squad) => void; run: (run: SquadRun) => void; deferSubmit?: (taskId: string) => boolean; workFailed?: (notice: WorkFailureNotice) => void }
-type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass'>
+type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass'>
 const failure = (error: unknown) => error instanceof Rejection ? error.reason : error instanceof Error ? error.message : String(error)
 const refOf = (work: SquadWork) => `squad:${work.id}`
 const openingRef = (runId: string) => `squad-opening:${runId}`
@@ -65,6 +65,12 @@ export class SquadService {
     return null
   }
   private memberAllowed(member: Squad['members'][number]): void { for (const policy of this.runPolicies) policy.memberAllowed(member) }
+  // The lead's own slots, as a line it reads before it dispatches: how many sessions the agent it
+  // runs on holds, and how many it has. Dispatching past them queues work it cannot see waiting.
+  private capacityBrief(agent: AgentKind): string {
+    const { used, limit } = this.chats.agentCapacity(agent)
+    return `\n容量：${agent} 最多 ${limit} 个 session，现在占着 ${used} 个（含你自己）。空闲的槽位就是你能同时开的工作数，派超了只是排队。`
+  }
   async close(): Promise<void> {
     this.closed = true
     for (const timer of this.wakeTimers.values()) clearTimeout(timer)
@@ -216,7 +222,7 @@ export class SquadService {
       this.pendingRuns.set(taskId, draft)
       const started = await this.tasks.start(task.id, allowBypass, undefined, {
         permissionMode: mode, model: leader.model, effort: leader.effort, modelProvider: leader.modelProvider ?? leader.profile?.modelProvider ?? null
-      }, squadLeaderPrompt(squad) + this.runPolicies.map((policy) => policy.brief(task.id)).join('\n'), resume, leader.profile, {
+      }, squadLeaderPrompt(squad) + this.capacityBrief(leader.agent) + this.runPolicies.map((policy) => policy.brief(task.id)).join('\n'), resume, leader.profile, {
         automaticSource: options.source?.automatic,
         setupKey: draft.id,
         deliveryRef: openingRef(draft.id),
@@ -833,7 +839,7 @@ export class SquadService {
               splitWith: work.refusalRound < 3 ? 'splitOf' : null
             }
           } : {})
-        })))}\n请评估并决定下一步派活、重试或提交。${splitGuidance}`
+        })))}\n请评估并决定下一步派活、重试或提交。${this.capacityBrief(leader.agent)}${splitGuidance}`
       }
       // Persist the batch before sending, so later results cannot change its deduplication ref.
       if (!run.delivery) this.store.patchRun(id, { delivery })

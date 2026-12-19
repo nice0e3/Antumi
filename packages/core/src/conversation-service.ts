@@ -725,6 +725,13 @@ export class ConversationService {
     return this.room(agent, conversationId) !== null
   }
 
+  // How many of an agent's slots its sessions hold, and how many it has: a team's lead plans its
+  // dispatch against these, so it says them rather than leaving the number to be discovered.
+  agentCapacity(agent: AgentKind): { used: number; limit: number } {
+    const active = [...this.slots().values()].filter((kind) => kind === agent)
+    return { used: active.length, limit: this.agentLimit(agent) }
+  }
+
   // Count sessions, not turns: an agent awaiting approval still owns a process and a slot. A
   // launch in progress reserves its slot until it either attaches a session or fails; a chat being
   // stopped to make room has given its slot up already.
