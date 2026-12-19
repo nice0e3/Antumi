@@ -7,7 +7,7 @@ import { openConversationDraft, perform, selectSquad, useCore, useDiscussionPres
 import { squadCopySeed } from '../configuration-copy'
 import { useInstalledAgents } from '../installed-agents'
 import { agentLabel, reasonText } from '../labels'
-import { defaultAddedMember, defaultSquadMembers, readOnlySeat, resolveSquadRoster, saveSquad, squadModeLabel, squadReadOnlyIssueText, squadSeatIssues, teamMemberModes } from '../squads'
+import { defaultAddedMember, defaultSquadMembers, fallbackWithoutSeat, readOnlySeat, resolveSquadRoster, saveSquad, squadModeLabel, squadReadOnlyIssueText, squadSeatIssues, teamMemberModes } from '../squads'
 import { AgentIcon, AgentsIcon, CopyIcon, PencilIcon, PlusIcon, SlidersIcon, SquadIcon } from './icons'
 import { ProfileAvatar } from './AgentAvatar'
 import { AgentsPageHeader } from './AgentsPageHeader'
@@ -231,8 +231,8 @@ function SquadOverview({ squad }: { squad: Squad }) {
 }
 
 // The settings of the member picked in the chart.
-function MemberEditor({ member, leader, agents, disabled, onChange, onLead, onRemove }: {
-  member: SquadMember; leader: boolean; agents: readonly AgentKind[]; disabled: boolean
+function MemberEditor({ member, leader, agents, members, disabled, onChange, onLead, onRemove }: {
+  member: SquadMember; leader: boolean; agents: readonly AgentKind[]; members: readonly SquadMember[]; disabled: boolean
   onChange(member: SquadMember): void; onLead(): void; onRemove(): void
 }) {
   const profiles = useCore((state) => state.agentProfiles)
@@ -250,6 +250,9 @@ function MemberEditor({ member, leader, agents, disabled, onChange, onLead, onRe
   const byInstruction = useReadsByInstruction()
   const supportsReadOnly = readOnlySeat(effectiveAgent, byInstruction)
   const readOnlyUnsupported = !leader && member.capability === 'readOnly' && !supportsReadOnly
+  // A refused work is rerouted to the member whose profile is the one set as the fallback. With no
+  // such member here, that last round has nowhere to land and the work simply stays failed.
+  const fallbackLanding = !leader && fallbackWithoutSeat(members, profile)
   const referenceIssue = !member.profileId ? null : !profile || forChannels(profile) ? 'Squads.unavailableMemberProfile'
     : profile.archivedAt !== null ? 'Squads.archivedMemberProfile'
     : !takesWork(profile) ? 'Squads.coordinatorMemberProfile'
@@ -269,6 +272,7 @@ function MemberEditor({ member, leader, agents, disabled, onChange, onLead, onRe
             <span className="muted squad-member-engine">{engineText({ ...member, agent: effectiveAgent, model: effectiveModel, effort: effectiveEffort })}</span>
           </span>
           {referenceIssue && <span className="squad-member-role squad-member-reference-issue">{t(referenceIssue, { name: referenceName })}</span>}
+          {fallbackLanding && <span className="squad-member-role squad-member-reference-issue">{t('Squads.fallbackHasNoSeat', { value1: profiles[profile?.fallbackProfileId ?? '']?.name ?? '' })}</span>}
         </span>
         {!leader && (
           <span className="squad-member-actions">
@@ -367,7 +371,7 @@ function SquadEditor({ squad, seed, onDone }: { squad: Squad | null; seed?: Squa
   const readOnlyIssue = seatIssues[0] ?? null
   const change = (next: SquadMember) => setMembers(members.map((each) => each.id === next.id ? next : each))
   const editor = (member: SquadMember) => (
-    <MemberEditor key={member.id} member={member} leader={member.id === leaderId} agents={installed} disabled={busy} onChange={change}
+    <MemberEditor key={member.id} member={member} leader={member.id === leaderId} agents={installed} members={members} disabled={busy} onChange={change}
       onLead={() => setLeaderId(member.id)}
       onRemove={() => { setMembers(members.filter((each) => each.id !== member.id)); setOpened(null) }} />
   )

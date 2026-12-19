@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentProfile, Squad, SquadRun, Task, createRpcClient, startModes, type Conversation, type RpcConnection } from '@antumi/protocol'
 import { actionableItems, attentionCount, noticesBetween } from './attention'
 import { openAttentionItem, openConversationTarget, selectSquad, useCore } from './core-store'
-import { defaultAddedMember, defaultSquadMembers, readOnlySeat, rememberSquadMode, resolveSquadMembers, saveSquad, squadMemberModes, squadReadOnlyIssueText, squadSeatIssues, teamMemberModes } from './squads'
+import { defaultAddedMember, defaultSquadMembers, fallbackWithoutSeat, readOnlySeat, rememberSquadMode, resolveSquadMembers, saveSquad, squadMemberModes, squadReadOnlyIssueText, squadSeatIssues, teamMemberModes } from './squads'
 import { getLocale, setLocale } from './i18n'
 import { reasonText } from './labels'
 import { SquadLaunchDialog, launchSquadTask } from './components/SquadLaunchDialog'
@@ -64,6 +64,15 @@ describe('squad member settings', () => {
     expect(resolved[0]).toMatchObject({ name: 'Lead', agent: linkedRole.agent, model: 'flash', effort: 'high', modelProvider: 'gateway', capability: 'readOnly' })
     expect(resolved[1]).toBe(linked[1])
     expect(resolved[2]).toMatchObject({ name: 'Review', agent: linkedRole.agent, model: 'flash', effort: 'high', capability: 'readOnly' })
+  })
+
+  it('reports a fallback agent the team has no seat for', () => {
+    const fallback = AgentProfile.parse({ id: id(12), name: 'Fallback', agent: 'claude', capability: 'develop', archivedAt: null, createdAt: 0, updatedAt: 0 })
+    const withFallback = AgentProfile.parse({ id: id(13), name: 'Worker', agent: 'claude', capability: 'develop', fallbackProfileId: fallback.id, archivedAt: null, createdAt: 0, updatedAt: 0 })
+    expect(fallbackWithoutSeat(squad.members, withFallback)).toBe(true)
+    // A team carrying the fallback agent as a member is where the third round lands.
+    expect(fallbackWithoutSeat([...squad.members, { ...squad.members[1]!, id: id(14), profileId: fallback.id }], withFallback)).toBe(false)
+    expect(fallbackWithoutSeat(squad.members, withFallback === null ? null : AgentProfile.parse({ ...withFallback, fallbackProfileId: null }))).toBe(false)
   })
 
   it('formats member guidance in Chinese and English', () => {

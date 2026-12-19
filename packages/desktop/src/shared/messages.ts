@@ -12994,6 +12994,7 @@ export const MESSAGES = {
     "zh": "该成员不能承担这次工作",
     "en": "This member cannot take this assignment"
   },
+  "Squads.fallbackHasNoSeat": {"zh": "它的兜底智能体「{value1}」不在团队里，第 3 轮改派没有落点","en": "Its fallback agent “{value1}” is not on this team, so a third-round reroute has nowhere to land"},
   "labels.schedulingSquadTasksIsNotSupportedYet": {
     "zh": "团队任务暂不支持预约执行",
     "en": "Scheduling team tasks is not supported yet"

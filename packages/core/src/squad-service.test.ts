@@ -955,6 +955,21 @@ describe('squad execution', () => {
     expect(said()).toContain('接手这一项')
   })
 
+  it('marks the task as waiting on the user once the lead stops with work left', async () => {
+    await start()
+    const root = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === root.id)!), "I'm sorry, but I can't help with that request.")
+    await waitFor(() => current().works.find((work) => work.id === root.id)?.delivered === true)
+    complete(chats.get(leaderId()).sessionId!, 'what is left is yours')
+    // The lead is out of its turn with a failed piece and nothing left to start. Without settling
+    // this here, the task reads as running with nobody in it and the chat keeps offering an answer
+    // to a turn that ended.
+    await waitFor(() => service.get(taskId).awaitingInput === true)
+    // The lead reaches for an agent it saw in the app rather than in its team.
+    await expect(squads.dispatch(leaderId(), id(41), 'work for an agent outside the team', 'develop')).rejects.toMatchObject({ reason: 'squad-member-not-in-team' })
+  })
+
   it('takes over a piece the leader judged its member right to refuse, and finishes the run without it', async () => {
     await start()
     const root = await dispatch(id(2))

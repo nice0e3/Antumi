@@ -335,7 +335,10 @@ export class SquadService {
       const run = this.forLeader(conversationId)
       if (run.summary) throw new Rejection('squad-finishing')
       const member = run.squad.members.find((each) => each.id === memberId)
-      if (!member || memberId === run.squad.leaderId || (capability === 'develop' && member.capability !== 'develop')) throw new Rejection('squad-member-invalid')
+      // The lead reaches for an agent it saw in the app rather than in its team, and the reroute it
+      // was told about lands on a member — so say which of the two this is.
+      if (!member) throw new Rejection('squad-member-not-in-team', `这个智能体不在团队里，派活和兜底改派都只能落在团队成员上；要让它接活，先把它加成团队成员`)
+      if (memberId === run.squad.leaderId || (capability === 'develop' && member.capability !== 'develop')) throw new Rejection('squad-member-invalid')
       this.memberAllowed(member)
       if (retryOf && splitOf) throw new Rejection('invalid-params', 'retryOf 与 splitOf 不能同时使用')
       if (retryOf && !instruction.includes(REFUSAL_REROUTE_MARK)) {
@@ -866,6 +869,10 @@ export class SquadService {
       if (recovering && leader?.sessionId === null && !run.works.some(squadWorkActive) && this.chats.endedWithUnfinishedTurn(leader.id)) {
         this.announce(this.store.patchRun(id, { state: 'paused' }))
       }
+      // Nothing left to start and the lead out of its turn: whatever work is left is the user's to
+      // answer. Settled before this return too, or the task keeps reading as running with nobody
+      // in it and the chat keeps offering an answer to a turn that ended.
+      if (leader && !run.works.some(squadWorkActive)) this.tasks.setSquadWaiting(run.taskId, this.awaiting(run.taskId))
       return
     }
     if (leader?.sessionId) await this.chats.stop(leader.id)

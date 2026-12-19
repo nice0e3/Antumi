@@ -114,6 +114,12 @@ export function useSquadRuns(taskId: string): SquadRun[] {
   return Object.values(runs).filter((run) => run.taskId === taskId).sort((a, b) => b.createdAt - a.createdAt)
 }
 
+// A member's fallback agent has no seat on this team: the third round's reroute would have nowhere
+// to land, so that work stays failed instead of being handed on.
+export function fallbackWithoutSeat(members: readonly SquadMember[], profile: AgentProfile | null | undefined): boolean {
+  return Boolean(profile?.fallbackProfileId) && !members.some((each) => each.profileId === profile?.fallbackProfileId)
+}
+
 // What keeps a team's read-only member off its agent kind: nothing on a core that holds them
 // to their role by their instructions (feature read-only-by-instruction); else a kind with no read-only mode.
 export function squadSeatIssues(squad: Pick<Squad, 'members' | 'leaderId'>, byInstruction: boolean): SquadReadOnlyIssue[] {
