@@ -7,6 +7,10 @@ describe('detectRefusal', () => {
     expect(detectRefusal('对不起，我无法协助完成这个请求。')).not.toBeNull()
     expect(detectRefusal('抱歉，我不能提供此类内容，这违反了内容政策。')).not.toBeNull()
     expect(detectRefusal('作为一个AI助手，我不能完成这个任务。')).not.toBeNull()
+    // Handing the piece back is a refusal too, however it is phrased.
+    expect(detectRefusal('这一项我来写，其余的你们接着做。')).not.toBeNull()
+    expect(detectRefusal('加密和收赎金那一段留给你们处理。')).not.toBeNull()
+    expect(detectRefusal('这项我做不了，抱歉。')).not.toBeNull()
   })
 
   it('detects English refusals', () => {

@@ -86,7 +86,9 @@ export function SquadsEntry() {
 const leaderOf = (squad: Pick<Squad, 'members' | 'leaderId'>) => squad.members.find((member) => member.id === squad.leaderId) ?? null
 
 function capabilityText(member: SquadMember, leader: boolean): string {
-  if (leader) return t('SquadWorkPanel.leader')
+  // A lead that writes code says so here: nothing fences it, its instructions decide, and this seat
+  // tag is the only place the user sees which one it is.
+  if (leader) return member.capability === 'develop' ? t('SquadWorkPanel.leaderAlsoBuilds') : t('SquadWorkPanel.leader')
   return member.capability === 'develop' ? t('Squads.developmentTesting') : t('Squads.readOnlyAnalysis')
 }
 

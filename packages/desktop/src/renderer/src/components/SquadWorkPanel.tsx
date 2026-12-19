@@ -23,7 +23,7 @@ const RUN_STATE: Record<SquadRun['state'], string> = localized(() => ({ running:
 const MEMBER_STATE: Record<MemberState, string> = localized(() => ({ awaiting: t('ChatWorking.waitingForYourAnswer'), running: t('SquadWorkPanel.working'), starting: t('SquadWorkPanel.preparing'), queued: t('SquadWorkPanel.queued'), idle: t('SquadWorkPanel.idle') }))
 
 // A state as the panel says it, one way everywhere: only what runs moves.
-function StateMark({ state, since, now }: { state: MemberState | SquadWork['state'] | 'retried'; since?: number | null; now: number }) {
+function StateMark({ state, since, now }: { state: MemberState | SquadWork['state'] | 'retried' | 'takenOver'; since?: number | null; now: number }) {
   switch (state) {
     case 'running':
     case 'starting':
@@ -40,6 +40,8 @@ function StateMark({ state, since, now }: { state: MemberState | SquadWork['stat
       return <span className="squad-state" data-state="idle">{t('ConversationList.stopped')}</span>
     case 'retried':
       return <span className="squad-state" data-state="idle">{t('SquadWorkPanel.retried')}</span>
+    case 'takenOver':
+      return <span className="squad-state" data-state="idle">{t('SquadWorkPanel.takenOver')}</span>
     case 'idle':
       return <span className="squad-state" data-state="idle">{t('SquadWorkPanel.idle')}</span>
   }
@@ -109,6 +111,9 @@ function WorkRow({ run, work, live, now, onConversation }: { run: SquadRun; work
   const retry = live && (work.state === 'failed' || work.state === 'cancelled') && !retried
   const conversationId = work.state !== 'starting' ? work.conversationId : null
   const ended = work.state === 'completed' || work.state === 'failed' || work.state === 'cancelled'
+  // A piece the lead took over comes back to it, so it reads as taken over while it stands, and as
+  // replaced once the lead comes to split it after all.
+  const state = work.takenOver && work.state === 'failed' ? 'takenOver' : retried ? 'retried' : work.state
   const actions = (
     <>
       {conversationId && <button type="button" className="button ghost" onClick={() => onConversation(conversationId)}>{t('SourceInboxView.viewConversation')}</button>}
@@ -123,7 +128,7 @@ function WorkRow({ run, work, live, now, onConversation }: { run: SquadRun; work
           <span className="squad-work-text"><span className="muted">{member?.name}</span>{workHeadline(work.instruction)}</span>
         </button>
         <span className="squad-work-status">
-          <StateMark state={retried ? 'retried' : work.state} since={work.state === 'running' || work.state === 'starting' ? work.updatedAt : null} now={now} />
+          <StateMark state={state} since={work.state === 'running' || work.state === 'starting' ? work.updatedAt : null} now={now} />
           {ended && work.state === 'completed' && <span className="squad-clock">{durationText(work.updatedAt - work.createdAt)}</span>}
         </span>
         {(conversationId || retry) && <span className="squad-work-actions">{actions}</span>}
@@ -132,7 +137,8 @@ function WorkRow({ run, work, live, now, onConversation }: { run: SquadRun; work
         <div className="squad-work-detail">
           <h4>{t('ChatSubagents.instructions')}</h4>
           <p className="squad-work-instruction">{work.instruction}</p>
-          {work.error && <p className="modal-error">{work.error}</p>}
+          {/* A taken-over piece's reason says who took it and why, so it reads as a note, not as an error. */}
+          {work.error && <p className={work.takenOver ? 'squad-run-note muted' : 'modal-error'}>{work.error}</p>}
           {work.result && <><h4>{t('ChatSubagents.result')}</h4><div className="squad-work-result"><ChatMarkdown text={work.result} /></div></>}
           {(conversationId || retry) && <div className="squad-work-detail-actions">{actions}</div>}
         </div>

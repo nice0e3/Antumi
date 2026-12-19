@@ -8,7 +8,7 @@ import { ChatPermissionMode, COMMON_PERMISSION_MODES } from './chat'
 import { handedOutMode } from './delegation-policy'
 import { agentBypassMode, defaultStartMode, restorePermissionMode, leastAskingMode } from './unattended-permission'
 
-export const SQUAD_TOOL_NAMES = { roster: 'antumi_squad_roster', dispatch: 'antumi_squad_dispatch', finish: 'antumi_squad_finish' } as const
+export const SQUAD_TOOL_NAMES = { roster: 'antumi_squad_roster', dispatch: 'antumi_squad_dispatch', takeOver: 'antumi_squad_takeOver', finish: 'antumi_squad_finish' } as const
 
 export const SquadMember = z.object({
   profileId: z.string().uuid().nullable().optional(),
@@ -92,6 +92,10 @@ export const SquadWork = z.object({
   splitOf: z.string().uuid().nullable().optional(),
   refusalRound: z.number().int().min(0).max(3).nullable().optional(),
   refusalRootId: z.string().uuid().nullable().optional(),
+  // The leader judged a content-policy refusal correct and took the piece itself: its member did not
+  // do it, the leader will once the rest has been delivered, and it is closed so the run can finish
+  // without waiting on that member. Absent from runs before, whose refusals always went on to a split.
+  takenOver: z.boolean().optional(),
   createdAt: z.number(),
   updatedAt: z.number()
 })

@@ -938,6 +938,42 @@ describe('squad execution', () => {
     expect(current().works).toHaveLength(countBeforeFallbackResult)
   })
 
+  it('asks the leader to judge a task before dispatching it, and a refusal before splitting it', async () => {
+    await start()
+    const said = () => JSON.stringify(daemon.written(chats.get(leaderId()).sessionId!))
+    // Only the leader sees the whole task, so the judgment to hold a piece is asked of it, before
+    // it hands the requirement down rather than instead of a refusal grinding three rounds.
+    await waitFor(() => said().includes('派活前先自己判断'))
+    const root = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === root.id)!), "I'm sorry, but I can't help with that request.")
+    await waitFor(() => current().works.find((work) => work.id === root.id)?.delivered === true)
+    expect(said()).toContain('先判断这次拒答是否成立')
+    expect(said()).toContain('接手这一项')
+  })
+
+  it('takes over a piece the leader judged its member right to refuse, and finishes the run without it', async () => {
+    await start()
+    const root = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === root.id)!), "I'm sorry, but I can't help with that request.")
+    await waitFor(() => current().works.find((work) => work.id === root.id)?.delivered === true)
+    const held = await squads.takeOver(leaderId(), root.id, '这一项要的就是勒索软件本体')
+    expect(held.works.find((work) => work.id === root.id)).toMatchObject({ takenOver: true, delivered: true })
+    expect(held.works.find((work) => work.id === root.id)?.error).toContain('这一项要的就是勒索软件本体')
+    complete(chats.get(leaderId()).sessionId!, 'took that piece over')
+    const other = await dispatch(id(3))
+    // Nothing refused is not the leader's to take over: it retries or re-dispatches those.
+    await expect(squads.takeOver(leaderId(), other.id, 'not refused')).rejects.toMatchObject({ reason: 'squad-work-not-refused' })
+    await waitFor(() => current().works.find((work) => work.id === other.id)?.state === 'running')
+    complete(workSession(current().works.find((work) => work.id === other.id)!), 'encrypted the directory')
+    await waitFor(() => current().works.find((work) => work.id === other.id)?.state === 'completed')
+    complete(chats.get(leaderId()).sessionId!, 'assembled the rest')
+    // The taken-over piece is closed on purpose, so it does not hold the run back.
+    await squads.finish(leaderId(), 'Delivered the rest')
+    expect(current().works.find((work) => work.id === root.id)?.takenOver).toBe(true)
+  })
+
   it('accepts multiple split children from one refused work in the same round', async () => {
     await start()
     const root = await dispatch(id(2))

@@ -792,6 +792,7 @@ export function createRpcHandlers(
     'squads.retry': ({ id, workId }) => squadService().retry(id, workId),
     'squads.roster': ({ id }) => squadService().roster(id),
     'squads.dispatch': ({ id, memberId, instruction, capability, retryOf, splitOf }) => squadService().dispatch(id, memberId, instruction, capability, retryOf, splitOf),
+    'squads.takeOver': ({ id, workId, reason }) => squadService().takeOver(id, workId, reason),
     'squads.finish': async ({ id, summary }) => { await squadService().finish(id, summary); return OK },
     'git.openProject': async ({ path }) => {
       const project = await git.openProject(path)

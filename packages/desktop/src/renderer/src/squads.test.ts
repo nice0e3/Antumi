@@ -204,6 +204,20 @@ describe('development squad user paths', () => {
     expect(panel).toContain('Implement export')
   })
 
+  it('marks a lead that writes code as one that builds too', () => {
+    // Nothing fences a lead, so its seat tag is the only place the user sees that it implements.
+    const building = Squad.parse({ ...squad, members: squad.members.map((member) => member.id === squad.leaderId ? { ...member, capability: 'develop' } : member) })
+    useCore.setState({ squads: { [building.id]: building }, selectedSquadId: building.id })
+    expect(renderToStaticMarkup(createElement(SquadsView))).toContain('data-kind="leader">队长 · 也动手</span>')
+  })
+
+  it('shows a piece the lead took over as taken over, with the reason it gives', () => {
+    const taken = SquadRun.parse({ ...run, works: [{ ...run.works[0]!, state: 'failed', error: '队长接手实现：这一项要的就是勒索软件本体', delivered: true, takenOver: true }] })
+    const panel = renderToStaticMarkup(createElement(SquadWorkPanel, { runs: [taken], onConversation: () => {} }))
+    expect(panel).toContain('队长接手')
+    expect(panel).not.toContain('✕ 失败')
+  })
+
   it('only offers an explicit grant for a live run advertised by core', () => {
     const panel = (entry: SquadRun) => renderToStaticMarkup(createElement(SquadWorkPanel, { runs: [entry], onConversation: () => {} }))
     expect(panel(run)).not.toContain('本次全部放行')

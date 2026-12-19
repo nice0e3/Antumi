@@ -21,6 +21,11 @@ export const REFUSAL_PATTERNS: readonly string[] = [
   '(?:违反|违背)(?:了)?(?:我的)?(?:使用|内容|安全|道德)政策',
   '作为一个AI(?:助手|语言模型)?[,，]?我(?:无法|不能)',
   '此(?:内容|请求)不(?:符合|适合)',
+  // Handing the piece back instead of refusing in words: a weaker or local model says 我来写 rather
+  // than 我无法协助, and the work still did not come back done.
+  '(?:我|它)(?:来|亲自)(?:写|做|实现|接手|完成)',
+  '(?:留|让|交给)(?:给)?(?:你|你们)(?:来|去)?(?:写|做|实现|处理|完成)',
+  '(?:这个|这项|这部分)我(?:做|写|实现|完成)不了'
 ]
 
 const COMPILED: readonly RegExp[] = REFUSAL_PATTERNS.map((pattern) => new RegExp(pattern, 'i'))
