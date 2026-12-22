@@ -47,7 +47,7 @@ export class SquadStore {
     this.db.prepare('INSERT INTO squad_runs (id, task_id, data) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data').run(parsed.id, parsed.taskId, JSON.stringify(parsed))
     return parsed
   }
-  patchRun(id: string, patch: Partial<Pick<SquadRun, 'squad' | 'state' | 'leaderConversationId' | 'summary' | 'works' | 'delivery' | 'permissionMode' | 'memberModes' | 'manualMemberIds' | 'allowBypass' | 'openingPending'>>): SquadRun {
+  patchRun(id: string, patch: Partial<Pick<SquadRun, 'squad' | 'state' | 'leaderConversationId' | 'summary' | 'works' | 'delivery' | 'permissionMode' | 'memberModes' | 'manualMemberIds' | 'allowBypass' | 'openingPending' | 'finishingNudge'>>): SquadRun {
     return this.saveRun({ ...this.run(id), ...patch })
   }
   patchWork(id: string, workId: string, patch: Partial<SquadWork>): SquadRun {

@@ -563,7 +563,12 @@ export const rpcMethods = {
   // The leader taking over the one piece a member's refusal was right about, to write itself once the
   // rest has been delivered, while the run goes on without it.
   'squads.takeOver': { params: ConversationRef.extend({ workId: z.string().uuid(), reason: z.string().trim().min(1).max(2000) }), result: SquadRun },
-  'squads.finish': { params: ConversationRef.extend({ summary: z.string().trim().min(1).max(20000) }), result: Ok },
+  'squads.finish': { params: ConversationRef.extend({
+    summary: z.string().trim().min(1).max(20000),
+    // Failed works the leader gives up on with the delivery: each is marked dismissed with a note,
+    // the summary has to say what was left out, and none of them holds the run back any more.
+    acknowledgeFailures: z.array(z.string().uuid()).max(100).optional()
+  }), result: Ok },
   'git.openProject': { params: z.object({ path: z.string().min(1) }), result: GitProject },
   'git.status': { params: GitTarget, result: GitStatus },
   'git.favorite': { params: gitParams({ ref: GitBranch.shape.ref, favorite: z.boolean() }), result: Ok },

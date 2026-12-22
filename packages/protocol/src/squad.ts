@@ -96,6 +96,10 @@ export const SquadWork = z.object({
   // do it, the leader will once the rest has been delivered, and it is closed so the run can finish
   // without waiting on that member. Absent from runs before, whose refusals always went on to a split.
   takenOver: z.boolean().optional(),
+  // A failed piece the leader waived with the run's finish (acknowledgeFailures): it did not and will
+  // not run, the reason goes into the final summary, and it no longer holds the run back. Recorded,
+  // never dropped, so the delivery states what was left out.
+  dismissed: z.boolean().optional(),
   createdAt: z.number(),
   updatedAt: z.number()
 })
@@ -129,6 +133,9 @@ export const SquadRun = z.object({
     id: z.string(), workIds: z.array(z.string().uuid()), text: z.string(),
     wakeRetry: z.object({ failures: z.number().int().positive(), retryAt: z.number().nullable() }).optional()
   }).nullable().default(null),
+  // How many times the run woke an idle leader to settle undischarged failed work after every member
+  // piece had been delivered. Two wakes and the run pauses for the user instead of spinning.
+  finishingNudge: z.number().int().nonnegative().optional(),
   works: z.array(SquadWork),
   createdAt: z.number(),
   updatedAt: z.number()
@@ -195,6 +202,12 @@ export function checkSquadStart(task: { status: string; repos: readonly unknown[
 
 export function squadWorkOpen(work: Pick<SquadWork, 'state'>): boolean {
   return work.state === 'queued' || squadWorkActive(work)
+}
+
+// A piece that keeps the run from finishing: one still under way, or a failure the leader has neither
+// taken over nor waived. Finish and the idle-leader wake read this, so neither one drifts.
+export function squadWorkBlocking(work: Pick<SquadWork, 'state' | 'takenOver' | 'dismissed'>): boolean {
+  return squadWorkOpen(work) || (work.state === 'failed' && !work.takenOver && !work.dismissed)
 }
 
 export function squadWorkActive(work: Pick<SquadWork, 'state'>): boolean {

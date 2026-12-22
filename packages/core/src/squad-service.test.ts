@@ -992,6 +992,48 @@ describe('squad execution', () => {
     expect(current().works.find((work) => work.id === root.id)?.takenOver).toBe(true)
   })
 
+  it('finishes a run whose failed work the leader waives through acknowledgeFailures', async () => {
+    await start()
+    const first = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === first.id)!), 'provider exploded', true)
+    await waitFor(() => current().works.find((work) => work.id === first.id)?.delivered === true)
+    // An unmentioned failure still holds the run back; a named one is waived with the delivery.
+    await expect(squads.finish(leaderId(), 'shipped the rest')).rejects.toMatchObject({ reason: 'squad-work-unfinished' })
+    await squads.finish(leaderId(), 'Shipped the rest; one piece waived', [first.id])
+    const waived = current().works.find((work) => work.id === first.id)!
+    expect(waived).toMatchObject({ dismissed: true, delivered: true })
+    expect(waived.error).toContain('队长确认放弃')
+    complete(chats.get(leaderId()).sessionId!, 'submitted')
+    await waitFor(() => service.get(taskId).status === 'review')
+    expect(current()).toMatchObject({ state: 'review', summary: 'Shipped the rest; one piece waived' })
+  })
+
+  it('wakes an idle leader with the failed blockers and pauses the run when nothing settles', async () => {
+    await start()
+    const first = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === first.id)!), 'provider exploded', true)
+    await waitFor(() => current().works.find((work) => work.id === first.id)?.delivered === true)
+    // The result wake's leader turn ends in another dead end: the run nudges twice, then pauses
+    // for the user instead of reading as running with nobody in it.
+    complete(chats.get(leaderId()).sessionId!, 'still cannot settle it')
+    await waitFor(() => current().finishingNudge === 1)
+    const nudged = changed.filter((run) => run.delivery?.id.startsWith('squad-finishing:'))
+    expect(nudged[0]?.delivery?.text).toContain(first.id)
+    expect(nudged[0]?.delivery?.text).toContain('acknowledgeFailures')
+    await waitFor(() => Boolean(chats.get(leaderId()).sessionId))
+    complete(chats.get(leaderId()).sessionId!, 'still cannot settle it')
+    await waitFor(() => current().finishingNudge === 2)
+    await waitFor(() => Boolean(chats.get(leaderId()).sessionId))
+    complete(chats.get(leaderId()).sessionId!, 'still cannot settle it')
+    await waitFor(() => current().state === 'paused')
+    expect(service.get(taskId).awaitingInput).toBe(true)
+    // The paused run takes the user back: a resume starts it again with a fresh nudge budget.
+    await squads.resume(taskId)
+    expect(current().state).toBe('running')
+  })
+
   it('accepts multiple split children from one refused work in the same round', async () => {
     await start()
     const root = await dispatch(id(2))

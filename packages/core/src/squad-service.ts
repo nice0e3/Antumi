@@ -1,6 +1,6 @@
 import type { AgentProfile, WorkFailureNotice, WorkFailureReason } from '@antumi/protocol'
 import { randomUUID } from 'node:crypto'
-import { squadReaderMode, agentBypassMode, takesWork, agentSupportsSquadPlanning, checkSquadStart, ChatPermissionMode, permissionModesForClient, SquadFields, squadMemberMode, squadMemberOwnMode, squadTeamMode, squadTeamModes, squadWorkOpen, squadWorkActive, type AgentKind, type ChatItem, type Conversation, type Squad, type SquadPlanRef, type SquadRun, type SquadWork, type Task, type TaskLaunchOptions } from '@antumi/protocol'
+import { squadReaderMode, agentBypassMode, takesWork, agentSupportsSquadPlanning, checkSquadStart, ChatPermissionMode, permissionModesForClient, SQUAD_TOOL_NAMES, SquadFields, squadMemberMode, squadMemberOwnMode, squadTeamMode, squadTeamModes, squadWorkOpen, squadWorkActive, squadWorkBlocking, type AgentKind, type ChatItem, type Conversation, type Squad, type SquadPlanRef, type SquadRun, type SquadWork, type Task, type TaskLaunchOptions } from '@antumi/protocol'
 import { backgroundWork } from './background-work'
 import type { ConversationService } from './conversation-service'
 import { midTurn } from './delegation-delivery-service'
@@ -372,7 +372,8 @@ export class SquadService {
       const works = split
         ? [...this.store.run(run.id).works.map((each) => each.id === splitOf ? { ...each, state: 'cancelled' as const, delivered: true } : each), work]
         : [...this.store.run(run.id).works, work]
-      this.announce(this.store.patchRun(run.id, { works }))
+      // The leader moved a piece on: its earlier stall count no longer describes the run.
+      this.announce(this.store.patchRun(run.id, { works, finishingNudge: 0 }))
       this.tick()
       return work
     })
@@ -387,20 +388,37 @@ export class SquadService {
       const run = this.forLeader(conversationId)
       const work = run.works.find((each) => each.id === workId)
       if (!work) throw new Rejection('squad-work-not-found', '没有这项成员工作')
-      if (typeof work.refusalRound !== 'number') throw new Rejection('squad-work-not-refused', '接手只用于成员因内容策略拒绝的工作；其他失败工作用重试或改派处理')
+      // Runs recorded before refusal rounds were persisted carry the refusal in the error alone; a
+      // split already accepts that shape, so a takeover of the same record does too.
+      if (typeof work.refusalRound !== 'number' && !(work.error ?? '').includes('内容策略拒绝')) throw new Rejection('squad-work-not-refused', '接手只用于成员因内容策略拒绝的工作；其他失败工作用重试或改派处理')
       if (work.takenOver) throw new Rejection('squad-work-taken-over', '这一项已经接手过了')
       this.announce(this.store.patchWork(run.id, work.id, { takenOver: true, error: `队长接手实现：${reason}`, delivered: true }))
+      // The leader moved a piece on: its earlier stall count no longer describes the run.
+      this.announce(this.store.patchRun(run.id, { finishingNudge: 0 }))
       return this.store.run(run.id)
     })
   }
-  async finish(conversationId: string, summary: string): Promise<void> {
+  async finish(conversationId: string, summary: string, acknowledgeFailures?: readonly string[]): Promise<void> {
     const current = this.forLeader(conversationId)
     await this.serially(current.id, async () => {
       const run = this.forLeader(conversationId)
-      // A piece the leader took over is closed on purpose, so it does not hold the run back.
-      if (run.works.some((work) => squadWorkOpen(work) || (work.state === 'failed' && !work.takenOver))) throw new Rejection('squad-work-unfinished', '请先完成工作并处理失败')
+      // Failures named here are waived with the delivery: recorded, reported in the summary, and no
+      // longer holding the run back. Anything unmentioned still does.
+      if (acknowledgeFailures?.length) {
+        const failed = run.works.filter((work) => work.state === 'failed')
+        for (const id of acknowledgeFailures) {
+          const work = failed.find((each) => each.id === id)
+          if (!work) throw new Rejection('squad-work-not-found', `acknowledgeFailures 里的工作不存在或不是失败工作：${id}`)
+          if (work.dismissed) continue
+          this.announce(this.store.patchWork(run.id, work.id, { dismissed: true, delivered: true, error: `${work.error ?? '工作失败'}；队长确认放弃，随最终交付说明汇报` }))
+        }
+      }
+      // A piece the leader took over or waived is closed on purpose, so it does not hold the run back.
+      const stalled = this.store.run(run.id).works.filter((work) => work.state === 'failed' && !work.takenOver && !work.dismissed)
+      if (stalled.length) throw new Rejection('squad-work-unfinished', `请先处理未完成的失败工作：${stalled.map((work) => work.id.slice(0, 8)).join('、')}`)
+      if (run.works.some(squadWorkOpen)) throw new Rejection('squad-work-unfinished', '请先完成工作并处理失败')
       for (const policy of this.runPolicies) await policy.beforeFinish(run)
-      this.announce(this.store.patchRun(run.id, { summary }))
+      this.announce(this.store.patchRun(run.id, { summary, finishingNudge: 0 }))
     })
     this.tick()
   }
@@ -600,6 +618,7 @@ export class SquadService {
         this.announce(this.store.patchRun(run.id, {
           state: 'running',
           ...(current.state === 'running' ? {} : { summary: null }),
+          finishingNudge: 0,
           delivery: current.delivery ? { ...current.delivery, wakeRetry: undefined } : null
         }))
         this.tick()
@@ -810,6 +829,40 @@ export class SquadService {
     }
     if (leaderBusy) return
     const undelivered = run.works.filter((work) => !squadWorkOpen(work) && !work.delivered)
+    // Every member piece is in and nothing is queued, yet no summary: the leader ended its turn
+    // without finishing. A failed piece it never settled keeps finish refusing forever, and nothing
+    // would wake it again, so the run sat running for good — busy, with nothing happening. Wake the
+    // leader with the blockers and the way to settle each, twice at most, then pause the run for the
+    // user, whose message or stop the paused state takes again.
+    const stalled = run.works.filter((work) => work.state === 'failed' && !work.takenOver && !work.dismissed)
+    if (leader && stalled.length && !run.summary && !run.delivery && !undelivered.length && !run.works.some(squadWorkOpen)
+      && this.queuedCount(leader) === 0 && !this.chats.steerUnsettled(leader.id)) {
+      const count = run.finishingNudge ?? 0
+      if (count >= 2) {
+        this.announce(this.store.patchRun(id, { state: 'paused', delivery: null }))
+        this.tasks.setSquadWaiting(run.taskId, true)
+        return
+      }
+      const nameOf = (memberId: string) => run.squad.members.find((member) => member.id === memberId)?.name ?? '成员'
+      const lines = stalled.map((work) => `- ${work.id} · ${nameOf(work.memberId)} · ${work.error ?? '工作失败'}`)
+      this.announce(this.store.patchRun(id, {
+        finishingNudge: count + 1,
+        delivery: {
+          id: `squad-finishing:${run.id}:${count + 1}`,
+          workIds: [],
+          text: [
+            `所有成员工作都已交付，但还有 ${stalled.length} 项失败工作没有处理，团队还不能收尾：`,
+            ...lines,
+            '请逐项决定并一次处理完：',
+            '1. 还需要做的：用 antumi_squad_dispatch 重派，传 retryOf=该项 workId，指令可以改写（只写做法、实现方式与验收标准，可以换成员）；',
+            '2. 内容策略拒答成立、由你自己实现的：用 antumi_squad_takeOver 接手该项；',
+            `3. 确认放弃的：调用 ${SQUAD_TOOL_NAMES.finish} 时传 acknowledgeFailures=[该项 workId…]，并在总结里说明放弃的原因与影响。`,
+            '处理完调用 antumi_squad_finish 提交最终交付物。不要只用文字回复而不调用工具；也不要原样重派被拒答的指令。'
+          ].join('\n')
+        }
+      }))
+      run = this.store.run(id)
+    }
     if ((run.delivery || undelivered.length) && leader) {
       const delay = (run.delivery?.wakeRetry?.retryAt ?? 0) - Date.now()
       if (delay > 0) return this.scheduleWake(id, delay)
@@ -908,6 +961,16 @@ export class SquadService {
     this.announce(this.store.patchWork(run.id, work.id, { state: 'failed', error, result }))
     if (!cancelled && run.leaderConversationId) {
       this.events.workFailed?.({ id: work.id, conversationId: run.leaderConversationId, kind: 'member', ...(reason && { reason }) })
+    }
+  }
+  // The leader's undelivered queue, as the stage state item reports it: a message the user sent
+  // behind the last turn still waits here, and a finishing nudge must not step in front of it.
+  private queuedCount(conversation: Conversation): number {
+    try {
+      const state = this.chats.chatPage(conversation.id).items.findLast((item) => item.kind === 'state')
+      return state?.kind === 'state' ? state.queue.length : 0
+    } catch {
+      return 0
     }
   }
   // A refused work is first handed back to the leader to split into smaller work. The leader
