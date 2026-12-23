@@ -7,11 +7,11 @@ import { midTurn } from './delegation-delivery-service'
 import type { TaskService } from './task-service'
 import { Rejection } from './rejection'
 import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
-import { squadLeaderPrompt, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
+import { compactSquadContext, squadLeaderPrompt, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
 import { SquadStore } from './squad-store'
 
 type Events = { squad: (squad: Squad) => void; run: (run: SquadRun) => void; deferSubmit?: (taskId: string) => boolean; workFailed?: (notice: WorkFailureNotice) => void }
-type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass'>
+type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass' | 'writeSquadBrief'>
 const failure = (error: unknown) => error instanceof Rejection ? error.reason : error instanceof Error ? error.message : String(error)
 const refOf = (work: SquadWork) => `squad:${work.id}`
 const openingRef = (runId: string) => `squad-opening:${runId}`
@@ -758,6 +758,21 @@ export class SquadService {
       })
     }
   }
+
+  // Shared task context can contain the full approved plan (sometimes many thousands of characters).
+  // Inline only a bounded digest; the full text lives in one read-only file per task that members can
+  // read on demand. That keeps every dispatched member prompt small without losing any requirement.
+  private async memberPrompt(task: Task, member: Member, work: SquadWork): Promise<{ text: string; readable: string[] }> {
+    const context = await this.tasks.squadContext(task.id)
+    const digest = compactSquadContext(context.text)
+    if (!digest.compacted) return { text: squadMemberPrompt(task, member, work, digest.text), readable: context.readable }
+    const briefPath = await this.chats.writeSquadBrief(task.id, context.text)
+    return {
+      text: squadMemberPrompt(task, member, work, digest.text, briefPath),
+      readable: [...context.readable, briefPath]
+    }
+  }
+
   private async advance(id: string, recovering = false): Promise<void> {
     if (this.closed) return
     let run = this.store.run(id)
@@ -782,9 +797,9 @@ export class SquadService {
       const items = this.chats.chatPage(work.conversationId).items
       const sent = items.some((item) => item.id === `u:${refOf(work)}`)
       if (!sent && conversation.sessionId) {
-        const context = await this.tasks.squadContext(run.taskId)
         const member = run.squad.members.find((each) => each.id === work.memberId)!
-        await this.chats.send(conversation.id, squadMemberPrompt(this.tasks.get(run.taskId), member, work, context.text), [], false, false, refOf(work))
+        const prepared = await this.memberPrompt(this.tasks.get(run.taskId), member, work)
+        await this.chats.send(conversation.id, prepared.text, [], false, false, refOf(work))
         continue
       }
       const ended = items.findLast((item) => item.kind === 'turn')
@@ -939,12 +954,12 @@ export class SquadService {
       try {
         this.memberAllowed(member)
         const task = this.tasks.get(run.taskId)
-        const context = await this.tasks.squadContext(task.id)
+        const prepared = await this.memberPrompt(task, member, work)
         await this.chats.create(member.agent, task.repos.flatMap((repo) => repo.reference ? [] : [repo.worktreePath ?? repo.path]), run.allowBypass,
           { permissionMode: squadWorkMode(run, member, work.capability), model: member.model ?? undefined, effort: member.effort ?? undefined, modelProvider: providerOf(member), profile: member.profile, deferStart: true },
           null, conversationId, null, { runId: id, readOnly: work.capability === 'readOnly', referencePaths: task.repos.flatMap((repo) => repo.reference ? [repo.path] : []) })
-        await this.chats.continue(conversationId, run.allowBypass, context.readable)
-        await this.chats.send(conversationId, squadMemberPrompt(task, member, work, context.text), [], false, false, refOf(work))
+        await this.chats.continue(conversationId, run.allowBypass, prepared.readable)
+        await this.chats.send(conversationId, prepared.text, [], false, false, refOf(work))
         const conversation = this.chats.get(conversationId)
         this.announce(this.store.patchWork(id, work.id, { state: conversation.chat?.turn === 'awaiting' || conversation.chat?.request?.async ? 'awaiting' : 'running' }))
       } catch (error) {

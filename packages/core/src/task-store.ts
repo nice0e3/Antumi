@@ -3,7 +3,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { z } from 'zod'
 import { databaseSchemaChecks } from './database-schema'
 import { Rejection } from './rejection'
-import { SourceSnapshot, Task, TaskAttempt, TaskChannelSource, TaskImage, TaskLaunchOptions, TaskPlan, TaskSource, TaskStart, type TaskStatus } from '@antumi/protocol'
+import { SourceSnapshot, Task, TaskAttempt, TaskChannelSource, TaskCheckpoint, TaskImage, TaskLaunchOptions, TaskPlan, TaskSource, TaskStart, type TaskStatus } from '@antumi/protocol'
 
 const TASK_AUTO_RUN_MIGRATION = 'ALTER TABLE tasks ADD COLUMN auto_run INTEGER NOT NULL DEFAULT 0;'
 
@@ -684,7 +684,9 @@ export const MIGRATIONS = [
    CREATE TABLE plugin_messages (conversation_id TEXT NOT NULL, ref TEXT NOT NULL, plugin_id TEXT NOT NULL, at INTEGER NOT NULL,
      PRIMARY KEY (conversation_id, ref));`,
   // The plugin command a plugin's slash command runs instead of expanding its prompt (SavedChatCommand.run).
-  `ALTER TABLE chat_commands ADD COLUMN run TEXT;`
+  `ALTER TABLE chat_commands ADD COLUMN run TEXT;`,
+  // Durable task progress note (Task.checkpoint), saved as turns settle and reusable by a fresh session.
+  `ALTER TABLE tasks ADD COLUMN checkpoint TEXT;`
 ]
 
 
@@ -698,7 +700,7 @@ const migrationDataChecks: Readonly<Record<number, { sql: string; description: s
 
 const SELECT = `SELECT id, title, slug, details, status, agent, squad_id AS squadId, profile_id AS profileId,
   derived_from AS derivedFrom, abandon_reason AS abandonReason, source, source_snapshot AS sourceSnapshot, channel_source AS channelSource, images,
-  awaiting_input AS awaitingInput, auto_run AS autoRun, plan, launch, attempts,
+  awaiting_input AS awaitingInput, auto_run AS autoRun, plan, checkpoint, launch, attempts,
   source_investigation_conversation_id AS sourceInvestigationConversationId,
   source_investigation_only AS sourceInvestigationOnly, plugin_id AS plugin,
   (SELECT id FROM conversations WHERE task_id = tasks.id ORDER BY created_at DESC LIMIT 1) AS conversationId,
@@ -716,6 +718,7 @@ const TaskRow = Task.omit({
   autoRun: true,
   sourceInvestigationOnly: true,
   plan: true,
+  checkpoint: true,
   launch: true,
   attempts: true,
   plugin: true
@@ -728,6 +731,7 @@ const TaskRow = Task.omit({
   autoRun: z.number(),
   sourceInvestigationOnly: z.number(),
   plan: z.string().nullable(),
+  checkpoint: z.string().nullable(),
   launch: z.string().nullable(),
   attempts: z.string().nullable(),
   plugin: z.string().nullable()
@@ -786,6 +790,7 @@ export type TaskPatch = Partial<
     | 'images'
     | 'awaitingInput'
     | 'plan'
+    | 'checkpoint'
     | 'launch'
     | 'attempts'
     | 'repos'
@@ -933,6 +938,7 @@ export class TaskStore {
       autoRun: row.autoRun !== 0,
       sourceInvestigationOnly: row.sourceInvestigationOnly !== 0,
       plan: parseColumn(TaskPlan, row.plan, `plan of task ${row.id}`),
+      checkpoint: parseColumn(TaskCheckpoint, row.checkpoint, `checkpoint of task ${row.id}`),
       launch: parseColumn(TaskLaunchOptions, row.launch, `launch of task ${row.id}`) ?? {},
       attempts: parseColumn(TaskAttempts, row.attempts, `attempts of task ${row.id}`) ?? [],
       repos: (repos.get(row.id) ?? []).map(({ path, worktreePath, branch, startRef, start, reference }) => ({
@@ -1106,6 +1112,10 @@ export class TaskStore {
       if (patch.plan !== undefined) {
         sets.push('plan = ?')
         values.push(patch.plan === null ? null : JSON.stringify(patch.plan))
+      }
+      if (patch.checkpoint !== undefined) {
+        sets.push('checkpoint = ?')
+        values.push(patch.checkpoint === null ? null : JSON.stringify(patch.checkpoint))
       }
       if (patch.launch !== undefined) {
         sets.push('launch = ?')

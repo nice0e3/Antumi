@@ -32,6 +32,7 @@ import { chatCommand } from './conversation-command'
 import { foldersInUse, launchDir, launchLeftovers, launchRoot, removeLaunch, type StageRef } from './stage-launch'
 import { searchMessage, searchSnippet } from './conversation-search'
 import { buildHandoff } from './conversation-handoff'
+import { contextGuard } from './task-checkpoint'
 import { buildHelperContext, HELPER_CONTEXT_MESSAGES } from './helper-context'
 import { agentCallsNote, askCallerNote, callerQuestionsNote, coordinatorNote, handedOutNote, LOOK_ONLY_NOTE, NOT_COORDINATING, READ_ONLY_NOTE, SCHEDULED_GO_TEXT, teamCallsNote, UNATTENDED_NOTE, UNATTENDED_WAITS_NOTE } from './agent-prompt'
 import { UNATTENDED_QUESTION_WAIT_MS, channelAnswer, openChannelAnswer, unattendedAnswer } from './unattended-answer'
@@ -235,6 +236,8 @@ async function resolveProjects(projectPaths: readonly string[], taken: readonly 
 export type OwnerRequest = { requestId: string; kind: 'approval' | 'question' }
 
 export class ConversationService {
+  private taskCheckpointHook: ((conversationId: string, turns: readonly Extract<ChatItem, { kind: 'turn' }>[]) => void) | null = null
+  setTaskCheckpointHook(hook: NonNullable<ConversationService['taskCheckpointHook']>): void { this.taskCheckpointHook = hook }
   private importHooks: { before(id: string, agent: AgentKind, nativeId: string): Promise<void>; after(id: string): Promise<void> } | null = null
   setImportHooks(hooks: NonNullable<ConversationService['importHooks']>): void { this.importHooks = hooks }
   private delegationStatus: ((id: string) => Conversation['delegation']) | null = null
@@ -397,7 +400,16 @@ export class ConversationService {
     this.worktreesRoot = worktreesRoot === null ? null : worktreeRoots(worktreesRoot)
     this.titles = new ConversationTitles(store, (conversation) => this.changed(conversation))
     this.chats = new ChatHost(daemon, sessionsRoot, attachments, {
-      settled: (stage, items) => this.titles.observe(stage.conversationId, items),
+      settled: (stage, items) => {
+        this.titles.observe(stage.conversationId, items)
+        const turns = items.filter((item): item is Extract<ChatItem, { kind: 'turn' }> => item.kind === 'turn')
+        if (turns.length === 0) return
+        try {
+          this.taskCheckpointHook?.(stage.conversationId, turns)
+        } catch (error) {
+          console.error('[antumi-core] task checkpoint hook failed:', error instanceof Error ? error.message : error)
+        }
+      },
       turnFailed: (stage, turn) => {
         const conversation = this.store.get(stage.conversationId)
         if (!conversation?.sessionId || this.stopping.has(conversation.sessionId) || !this.hasOwnFailureNotice(conversation)) return
@@ -1443,6 +1455,17 @@ export class ConversationService {
     } finally { this.configurationChanges.delete(id) }
   }
 
+  // One shared task brief per task, written outside the worktree so read-only members can read it
+  // without dirtying the repo. The caller also includes this path in the member's readable set.
+  async writeSquadBrief(taskId: string, content: string): Promise<string> {
+    const directory = path.join(this.sessionsRoot, 'squad-briefs', taskId)
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    const key = createHash('sha256').update(content).digest('hex').slice(0, 16)
+    const file = path.join(directory, `context-${key}.md`)
+    await writeFile(file, content, { mode: 0o600 })
+    return file
+  }
+
   publishTaskConversation(id: string): void { this.changed(this.get(id)) }
 
   planForTransfer(id: string, stageId: string, requestId: string): { markdown: string; agent: AgentKind } {
@@ -1580,6 +1603,21 @@ export class ConversationService {
     if (current.sessionId) await this.stop(id)
     // Marked before anything reads the launch's end: those that react to it run on a later tick.
     return this.ready(await this.start(id, current.agent, '', false, { readable, skipProjectSetup, byUser, beforeStart }))
+  }
+
+  // Starts a genuinely fresh provider session for this conversation and sends a compact checkpoint
+  // brief as its first message. Used after a context overflow when resuming the old native session
+  // would only replay the too-long transcript. The old stages stay in history for inspection.
+  async restartFromCheckpoint(id: string, prompt: string): Promise<Conversation> {
+    this.writable(id)
+    const current = this.get(id)
+    if (this.configurationChanges.has(id)) throw new Rejection('chat-busy')
+    if (this.launching.has(id)) throw new Rejection('conversation-running')
+    if (current.sessionId && !this.chats.idle(id)) throw new Rejection('chat-busy', 'agent 仍在执行，稍后再继续')
+    if (current.sessionId) await this.stop(id)
+    await this.start(id, current.agent, '', false, { fresh: true, byUser: true })
+    await this.send(id, prompt, [], false, false, undefined, undefined, true)
+    return this.get(id)
   }
 
   private ready(conversation: Conversation): Conversation {
@@ -3468,8 +3506,19 @@ export class ConversationService {
   // Lists read a small saved summary instead of replaying every conversation's chat log.
   private rememberContext(conversationId: string, items: readonly ChatItem[]): void {
     let changed = false
+    let checkpointDue = false
     for (const item of items) {
-      if (item.kind === 'state' && this.store.setStageContext(item.stageId, item.context)) changed = true
+      if (item.kind !== 'state') continue
+      if (item.context) {
+        const level = contextGuard(item.context.used, item.context.window)
+        if (level === 'compact' || level === 'hard') checkpointDue = true
+      }
+      if (this.store.setStageContext(item.stageId, item.context)) changed = true
+    }
+    if (changed && checkpointDue) {
+      try { this.taskCheckpointHook?.(conversationId, []) } catch (error) {
+        console.error('[antumi-core] proactive task checkpoint failed:', error instanceof Error ? error.message : error)
+      }
     }
     if (!changed) return
     const conversation = this.store.get(conversationId)

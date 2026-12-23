@@ -42,7 +42,34 @@ export function squadLeaderPrompt(squad: Squad): string {
   ].join('\n')
 }
 
-export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWork, context: string): string {
+// Keep each dispatched prompt bounded. The full task brief (including an approved plan) is written
+// once to a readable file by the squad service; members get the opening excerpt and heading index.
+export const SQUAD_CONTEXT_INLINE_LIMIT = 3200
+
+export function compactSquadContext(context: string, limit = SQUAD_CONTEXT_INLINE_LIMIT): { text: string; compacted: boolean } {
+  if (context.length <= limit) return { text: context, compacted: false }
+  const lines = context.split('\n')
+  let headings = ''
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!/^#{1,6}\s/.test(trimmed)) continue
+    const row = `${trimmed.slice(0, 160)}\n`
+    if (headings.length + row.length > Math.floor(limit * 0.35)) break
+    headings += row
+  }
+  const marker = '\n\n…（共享上下文过长，已省略其余原文；完整内容见任务上下文文件，请按需查阅相关章节）'
+  const headingBlock = headings ? `\n\n【文档标题索引】\n${headings.trimEnd()}` : ''
+  const budget = Math.max(400, limit - headingBlock.length - marker.length)
+  return {
+    text: `${context.slice(0, budget).trimEnd()}${headingBlock}${marker}`,
+    compacted: true
+  }
+}
+
+export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWork, context: string, briefPath?: string): string {
+  const contextBlock = briefPath
+    ? `任务上下文：\n共享任务上下文较长，完整原文已保存为只读文件：\n${briefPath}\n\n先按需阅读与当前工作相关的章节，不要一次通读或复述全文。下面是开头摘要与标题索引：\n${context}`
+    : `任务上下文：\n${context}`
   return [
     `你是团队成员「${member.name}」。职责：${member.role || member.name}。`,
     `这次工作能力：${work.capability === 'develop' ? '开发，可以按用户设定的权限修改代码和运行验证' : '只读，只分析和审查，不能修改文件或运行会写入文件的命令'}。`,
@@ -50,6 +77,6 @@ export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWo
     '每个仓库分别使用任务 worktree；先阅读附加项目的 AGENTS.md、CLAUDE.md 等指令，在对应目录执行 Git、构建和测试。',
     '先拿到验证结果再结束回合。回合结束后系统会收尾成员会话，仍在运行的后台命令会随会话停止。',
     '完成后在最终回复中说明改动、验证结果和阻碍，系统会交给队长。需要权限或信息时使用正常的审批与提问机制。',
-    `工作指令：\n${work.instruction}`, `任务上下文：\n${context}`
+    `工作指令：\n${work.instruction}`, contextBlock
   ].join('\n\n')
 }

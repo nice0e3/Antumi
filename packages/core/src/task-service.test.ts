@@ -276,6 +276,49 @@ describe('TaskService', () => {
   // What the task's agent has been told in its current session.
   const told = (taskId: string) => daemon.written(sessionOf(taskId)).flatMap(userText).join('\n\n')
 
+  it('saves a task checkpoint after a turn and recovers a context overflow in a fresh session', async () => {
+    const task = readyTask('Continue after overflow', [initRepo('checkpoint-project')])
+    let turns = 0
+    const firstSessionByReply: string[] = []
+    daemon.reply = (sessionId, text) => {
+      turns += 1
+      firstSessionByReply.push(sessionId)
+      if (turns === 1) {
+        daemon.emit(sessionId, {
+          type: 'assistant', uuid: 'overflow-a1',
+          message: { id: 'overflow-m1', content: [{ type: 'text', text: '已完成第一步：实现接口并运行单测。' }] },
+          parent_tool_use_id: null
+        })
+        daemon.emit(sessionId, { type: 'result', subtype: 'success', is_error: true, result: 'Prompt is too long', terminal_reason: 'completed', duration_ms: 5 })
+        return
+      }
+      daemon.emit(sessionId, {
+        type: 'assistant', uuid: 'resume-a1',
+        message: { id: 'resume-m1', content: [{ type: 'text', text: `继续完成：${text.includes('task-checkpoint') ? '从检查点恢复成功' : '缺少检查点'}` }] },
+        parent_tool_use_id: null
+      })
+      daemon.emit(sessionId, { type: 'result', subtype: 'success', is_error: false, result: 'done', terminal_reason: 'completed', duration_ms: 5 })
+    }
+
+    const started = await service.start(task.id, true, 'bypass')
+    await settle()
+    for (let i = 0; i < 20 && !service.get(task.id).checkpoint; i += 1) await settle()
+    const checkpoint = service.get(task.id).checkpoint
+    expect(checkpoint?.summary).toContain('已完成第一步')
+    expect(checkpoint?.summary).toContain('Prompt is too long')
+    const firstStage = conversations.stages(started.conversationId!).at(-1)?.id
+
+    const resumed = await service.resumeChat(task.id, true)
+    await settle()
+    expect(resumed.status).toBe('running')
+    expect(conversations.stages(started.conversationId!)).toHaveLength(2)
+    expect(conversations.stages(started.conversationId!).at(-1)?.id).not.toBe(firstStage)
+    expect(firstSessionByReply).toHaveLength(2)
+    expect(firstSessionByReply[1]).not.toBe(firstSessionByReply[0])
+    expect(told(task.id)).toContain('<task-checkpoint>')
+    expect(told(task.id)).toContain('已完成第一步')
+  })
+
   // Hands a task in once its agent's turn is over.
   it('enriches the first task prompt with source context and keeps its delivery ref', async () => {
     const task = readyTask('Source context', [initRepo('source-context')])

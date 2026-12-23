@@ -34,6 +34,7 @@ import {
   reopenStatus,
   startKind,
   type AgentKind,
+  type ChatItem,
   type Conversation,
   type FileDiff,
   type ProjectHead,
@@ -44,6 +45,7 @@ import {
   type SourceTaskProposal,
   type Squad,
   type Task,
+  type TaskCheckpoint,
   type TaskChannelSource,
   type TaskLaunchOptions,
   type TaskProfileBlocker,
@@ -68,6 +70,7 @@ import type { WorktreeSetup } from './worktree-setup'
 import { normalizeRepoPath, prepareRefineWorkspace, prepareWorkspace, projectHead, removePlanningCheckouts, restartBranches, startOptions, withKnownWorktrees } from './workspace'
 import { worktreeRoots, type WorktreeRoots, type WorktreeRootsInput } from './worktree-roots'
 import { FREED_ATTACHMENT_GRACE_MS, type AttachmentSweeper } from './attachment-sweep'
+import { buildTaskCheckpoint, checkpointContinuationPrompt, clipText, isContextOverflowText, normalizeCheckpointInput } from './task-checkpoint'
 
 export type TaskEvent = { type: 'changed'; task: Task; sourceOnly?: boolean; reviewNotice?: TaskReviewNotice } | { type: 'deleted'; id: string }
 
@@ -79,7 +82,7 @@ export type BranchNamer = (agent: AgentKind, title: string, modelProvider: strin
 const SLUG_WAIT_MS = 10_000
 
 // What a task needs of its chat.
-export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef'>>
+export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook'>>
 
 export type TaskProfiles = { saved(id: string): AgentProfile | null; heldMode(profile: AgentProfile): Promise<ChatPermissionMode | null> }
 const PROFILE_UNFIT: Record<TaskProfileBlocker, string> = {
@@ -200,6 +203,52 @@ export class TaskService {
   capacityConversationId(id: string): string | null {
     const task = this.get(id)
     return this.sourceInitial(task)?.id ?? task.conversationId
+  }
+
+  /** Manually set a checkpoint (the agent or user knows the next steps better than a heuristic). */
+  saveCheckpoint(id: string, input: { summary: string; nextSteps?: readonly string[] }): Task {
+    this.get(id)
+    return this.changed(this.store.update(id, { checkpoint: normalizeCheckpointInput(input) }))
+  }
+
+  /** Called from ChatHost's settled sink; keeps a compact note after every settled turn. */
+  checkpointConversation(conversationId: string, turns: ReadonlyArray<Extract<ChatItem, { kind: 'turn' }>> = []): void {
+    const taskId = this.chats?.get?.(conversationId)?.taskId
+    if (!taskId) return
+    this.checkpointTask(taskId, turns)
+  }
+
+  private checkpointTask(id: string, turns: ReadonlyArray<{ state?: string; error?: string | null }> = []): void {
+    const task = this.store.get(id)
+    if (!task?.conversationId || !this.chats?.messages) return
+    const messages = this.chats.messages(task.conversationId)
+    const checkpoint = buildTaskCheckpoint(task, messages, turns)
+    const previous = task.checkpoint
+    if (previous && previous.summary === checkpoint.summary
+      && previous.nextSteps.length === checkpoint.nextSteps.length
+      && previous.nextSteps.every((step, index) => step === checkpoint.nextSteps[index])) return
+    this.changed(this.store.update(id, { checkpoint }))
+  }
+
+  private lastTurn(task: Task): Extract<ChatItem, { kind: 'turn' }> | null {
+    if (!task.conversationId || !this.chats?.stages || !this.chats?.stageChatItems) return null
+    const stage = this.chats.stages(task.conversationId).at(-1)
+    if (!stage) return null
+    const items = this.chats.stageChatItems(task.conversationId, stage.id)
+    const turn = items.findLast((item) => item.kind === 'turn')
+    return turn?.kind === 'turn' ? turn : null
+  }
+
+  /** Continue a task in a brand-new provider session from its durable checkpoint. */
+  async continueFromCheckpoint(id: string, allowBypass?: boolean): Promise<Task> {
+    const task = this.get(id)
+    if (!task.conversationId) throw new Rejection('no-chat')
+    if (!task.checkpoint) this.checkpointTask(id, this.lastTurn(task) ? [this.lastTurn(task)!] : [])
+    const checkpoint = this.get(id).checkpoint
+    if (!checkpoint) throw new Rejection('task-no-checkpoint', '这个任务还没有可继续的进度检查点')
+    if (!this.chats?.restartFromCheckpoint) throw new Rejection('chat-unavailable')
+    await this.chats.restartFromCheckpoint(task.conversationId, checkpointContinuationPrompt(checkpoint, task))
+    return this.changed(this.save(id, { status: 'running', awaitingInput: false }))
   }
 
   squadSourceOpeningDelivered(id: string, conversationId: string, since: number): boolean {
@@ -328,6 +377,7 @@ export class TaskService {
     private readonly runs: AgentRunStore | null = null
   ) {
     this.roots = worktreeRoots(worktreesRoot)
+    this.chats?.setTaskCheckpointHook?.((conversationId, turns) => this.checkpointConversation(conversationId, turns))
   }
 
   // The root a task's worktrees and planning checkouts go under: where it has any already.
@@ -985,6 +1035,12 @@ export class TaskService {
     }
     if (!task.agent) {
       throw new Rejection('invalid-task')
+    }
+    const turn = this.lastTurn(task)
+    if (task.conversationId && turn?.state === 'failed' && isContextOverflowText(turn.error)) {
+      // The old native transcript is what overflowed: keep its checkpoint, not its history.
+      this.checkpointTask(id, [turn])
+      return this.continueFromCheckpoint(id, allowBypass)
     }
     return this.goOnChatting(task, dependencies, task.agent, allowBypass, undefined, {}, byUser)
   }

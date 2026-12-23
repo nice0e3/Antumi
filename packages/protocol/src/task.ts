@@ -37,6 +37,16 @@ export const TaskPlan = z.object({
 })
 export type TaskPlan = z.infer<typeof TaskPlan>
 
+// A compact, durable progress note for a task. It is intentionally task-scoped rather than a
+// general agent memory: a new chat or provider session can continue from it after an overflow,
+// a restart, or a manual stop. Older cores omit it.
+export const TaskCheckpoint = z.object({
+  summary: z.string().trim().min(1).max(12000),
+  nextSteps: z.array(z.string().trim().min(1).max(1000)).max(12).default([]),
+  updatedAt: z.number()
+})
+export type TaskCheckpoint = z.infer<typeof TaskCheckpoint>
+
 // What a task's branch may be picked to start from: a local or remote-tracking branch by its full
 // name, or HEAD for whatever the project has checked out.
 export const START_HEAD = 'HEAD'
@@ -141,6 +151,8 @@ export const Task = z.object({
   sourceInvestigationConversationId: z.string().uuid().nullable().optional(),
   sourceInvestigationOnly: z.boolean().optional(),
   plan: TaskPlan.nullable().default(null),
+  // Latest durable progress note, saved as turns settle and readable by a fresh session.
+  checkpoint: TaskCheckpoint.nullable().optional(),
   // The mode, model and effort a start by hand uses when it names none; a scheduled run takes the
   // model and effort, and the unattended mode. Older cores leave it out.
   launch: TaskLaunchOptions.default({}),

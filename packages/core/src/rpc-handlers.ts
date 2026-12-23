@@ -1065,6 +1065,8 @@ export function createRpcHandlers(
     'tasks.submit': ({ id }) => userTask(id, () => service.submitChecked(id)),
     'tasks.handoff': ({ id, agent, note, allowBypass, permissionMode, model, effort, references, images, modelProvider }) => service.handoff(id, agent, note, allowBypass, { permissionMode, model, effort, references, images, modelProvider }),
     'tasks.savePlan': ({ id, stageId, requestId }) => service.savePlan(id, stageId, requestId),
+    'tasks.saveCheckpoint': ({ id, summary, nextSteps }) => service.saveCheckpoint(id, { summary, nextSteps }),
+    'tasks.continueFromCheckpoint': ({ id }) => userTask(id, () => service.continueFromCheckpoint(id)),
     'tasks.delete': async ({ id }) => {
       await service.delete(id)
       return OK

@@ -810,6 +810,10 @@ export const rpcMethods = {
   // Gives the task to another agent, which goes on with its chat at once from a handoff (see checkTaskHandoff).
   'tasks.handoff': { params: TaskRef.extend({ agent: AgentKind, note: z.string().max(10000), allowBypass: AllowBypass }).extend(HandoffOptions.shape), result: Task },
   'tasks.savePlan': { params: TaskRef.extend({ stageId: z.string().uuid(), requestId: z.string().min(1).max(200) }), result: Task },
+  // Durable progress note for a task: the worker can leave next steps, and a fresh session can
+  // resume from it without replaying the overflowing transcript.
+  'tasks.saveCheckpoint': { params: TaskRef.extend({ summary: z.string().trim().min(1).max(12000), nextSteps: z.array(z.string().trim().min(1).max(1000)).max(12).optional() }), result: Task },
+  'tasks.continueFromCheckpoint': { params: TaskRef, result: Task },
   'tasks.delete': { params: TaskRef, result: Ok },
   // Appended on the server, so uploads that finish together do not overwrite each other.
   'tasks.addImages': { params: TaskRef.extend({ images: z.array(ImageRef).min(1).max(MAX_TASK_IMAGES) }), result: Task },

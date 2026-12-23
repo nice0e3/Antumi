@@ -361,7 +361,7 @@ export { LOOK_ONLY_NOTE, UNATTENDED_NOTE, UNATTENDED_WAITS_NOTE } from '@antumi/
 // The opening request follows the selected mode; a saved plan comes along to be checked against
 // the current code. Only scheduled runs get the unattended instruction.
 export function chatStartPrompt(
-  task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource'>,
+  task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource' | 'checkpoint'>,
   workspace: Workspace,
   dependencies: readonly Pick<Task, 'id' | 'title' | 'repos'>[],
   previous: PreviousAttempt | null = null,
@@ -373,8 +373,16 @@ export function chatStartPrompt(
   // A task a conversation handed out: what it is told in place of how to start (handedOutTaskNote).
   handedOut: string | null = null
 ): string {
+  const checkpoint = task.checkpoint
+    ? `<task-checkpoint>\n${task.checkpoint.summary}${task.checkpoint.nextSteps.length
+      ? `\n待办/下一步：\n${task.checkpoint.nextSteps.map((step) => `- ${step}`).join('\n')}`
+      : ''}\n</task-checkpoint>`
+    : null
   const sections = [
     agentPrompt(task, workspace, dependencies, previous, images),
+    checkpoint
+      ? `以下是此前保存的任务进度检查点。继续前先核对当前工作区和 git 状态，不要重复已完成的工作：\n${checkpoint}`
+      : null,
     plan
       ? `依赖的任务完成之前，我们已经定下了下面的计划。先对照现在的代码核对一遍，需要调整的地方说明原因：\n<saved-plan>\n${plan.markdown.trim()}\n</saved-plan>`
       : null,
