@@ -7,7 +7,6 @@ import { midTurn } from './delegation-delivery-service'
 import type { TaskService } from './task-service'
 import { Rejection } from './rejection'
 import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
-import { compactPromptDocument } from './prompt-brief'
 import { squadLeaderPrompt, squadMemberBrief, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
 import { SquadStore } from './squad-store'
 
@@ -760,19 +759,42 @@ export class SquadService {
     }
   }
 
-  // The work instruction and the shared task context (including the full approved plan) can run to
-  // many thousands of characters. Inline only a bounded digest; the full document lives in one
-  // read-only file per task that members can read on demand. That keeps every dispatched member
-  // prompt small without losing any requirement.
-  private async memberPrompt(task: Task, member: Member, work: SquadWork): Promise<{ text: string; readable: string[] }> {
+  // A member's brief pairs its instruction with the shared task context. It carries a stable
+  // checklist and progress per piece of work (a retry shares its root's), so a later run or a
+  // continued work reads where it left off. The caller also includes the path in the readable set.
+  private memberBriefRoot(run: SquadRun, work: SquadWork): string {
+    let current = work
+    const seen = new Set<string>()
+    while (current.retryOf && !seen.has(current.id)) {
+      seen.add(current.id)
+      const parent = run.works.find((each) => each.id === current.retryOf)
+      if (!parent) break
+      current = parent
+    }
+    return current.id
+  }
+
+  // The brief a squad member's conversation owns, for its task-brief tools.
+  briefOfConversation(conversationId: string): { taskId: string; key: string } | null {
+    try {
+      const runId = this.chats.get(conversationId).squadRunId
+      if (!runId) return null
+      const run = this.store.runs().find((each) => each.id === runId)
+      if (!run) return null
+      const work = run.works.find((each) => each.conversationId === conversationId)
+      return work ? { taskId: run.taskId, key: `member-${this.memberBriefRoot(run, work)}` } : null
+    } catch {
+      return null
+    }
+  }
+
+  private async memberPrompt(task: Task, member: Member, work: SquadWork, run: SquadRun): Promise<{ text: string; readable: string[] }> {
     const context = await this.tasks.squadContext(task.id)
     const document = squadMemberBrief(work, context.text)
-    const digest = compactPromptDocument(document)
-    if (!digest.compacted) return { text: squadMemberPrompt(task, member, work, { text: document }), readable: context.readable }
-    const briefPath = await this.chats.writePromptBrief(task.id, 'member', document)
+    const brief = await this.chats.writePromptBrief(task.id, `member-${this.memberBriefRoot(run, work)}`, document)
     return {
-      text: squadMemberPrompt(task, member, work, { text: digest.text, path: briefPath }),
-      readable: [...context.readable, briefPath]
+      text: squadMemberPrompt(task, member, work, brief),
+      readable: brief.path ? [...context.readable, brief.path] : context.readable
     }
   }
 
@@ -801,7 +823,7 @@ export class SquadService {
       const sent = items.some((item) => item.id === `u:${refOf(work)}`)
       if (!sent && conversation.sessionId) {
         const member = run.squad.members.find((each) => each.id === work.memberId)!
-        const prepared = await this.memberPrompt(this.tasks.get(run.taskId), member, work)
+        const prepared = await this.memberPrompt(this.tasks.get(run.taskId), member, work, run)
         await this.chats.send(conversation.id, prepared.text, [], false, false, refOf(work))
         continue
       }
@@ -957,7 +979,7 @@ export class SquadService {
       try {
         this.memberAllowed(member)
         const task = this.tasks.get(run.taskId)
-        const prepared = await this.memberPrompt(task, member, work)
+        const prepared = await this.memberPrompt(task, member, work, run)
         await this.chats.create(member.agent, task.repos.flatMap((repo) => repo.reference ? [] : [repo.worktreePath ?? repo.path]), run.allowBypass,
           { permissionMode: squadWorkMode(run, member, work.capability), model: member.model ?? undefined, effort: member.effort ?? undefined, modelProvider: providerOf(member), profile: member.profile, deferStart: true },
           null, conversationId, null, { runId: id, readOnly: work.capability === 'readOnly', referencePaths: task.repos.flatMap((repo) => repo.reference ? [repo.path] : []) })

@@ -1,10 +1,11 @@
 import { applyActiveAgentProxy, blankProxyUnset, refreshActiveAgentProxy } from './agent-proxy'
-import type { AgentDefaultModel, ChatCommand, ChatReference, AgentProfile, FileRewind, ModelProvider, PluginView, ProviderRoute, SkillRef, WorkFailureNotice } from '@antumi/protocol'
+import type { AgentDefaultModel, BriefCheckInput, BriefItemDraft, BriefSnapshot, ChatCommand, ChatReference, AgentProfile, FileRewind, ModelProvider, PluginView, ProviderRoute, SkillRef, WorkFailureNotice } from '@antumi/protocol'
+import { BriefProgress } from '@antumi/protocol'
 import { agentCliAccess } from './agent-cli-access'
 import { limitChatPage } from './chat-page-limit'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { lstat, mkdir, realpath, rm, rmdir, stat, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, realpath, rm, rmdir, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { accountsSupported, isAgentKind, isAuthoritativeCatalog, keptServiceTier, offersServiceTier, DEFAULT_AGENT_CONCURRENCY, hasReadOnlyFence, readOnlyManaged, workspaceReadOnlyFor, ownEntry, channelPlatform, coordinates, coordinating, agentMode, answersAttended, delegatesUnattended, heldMode, isHome, agentUpdateMessage, hasAgentUpdateNote, withoutAgentUpdateNote, withoutMessageNotes, scheduledRunMessage, RENEWED_HOME_NOTE, renewedHomeMessage, hasRenewedHomeNote, hasWorkNote, withoutWorkNote, workNoteMessage, hasMemoryUpdateNote, memoryUpdateMessage, type KnownMemory, type MemoryChanges, branchSwitchMessage, delegationWritingMessage, withoutDelegationWritingNote, chatReferencesFor, chatReferencesIn, canHaveHelper, helperAllowsMode, isHelper, agentDescriptor, agentSupportsReadOnly, modelPrice, providerEndpoint, type CostBaseline, canAddConversationProject, checkEditAdditionalProjects, checkSwitchBranch, checkMoveConversationProject, conversationProject, handoffMessage, isPlanApproval, parseHandoffMessage, MAX_TASK_REPOS, type AgentKind, type ChatCatalog, type ChatImage, type ChatItem, type ChatModel, type ChatOption, type ChatSettings, type CommitPushResult, type CommitResult, type PushResult, type Conversation, type ConversationMessage, type ConversationSearchHit, type ConversationStage, type FileDiff, type FolderChanges, type ProjectBranches, type ProjectHead, type ChatDecision, type KnowledgeBase, type TaskSource, type UnattendedMode, type ChatPermissionMode, needsCatalogForMode, startModes, unattendedPermission, agentBypassMode, restorePermissionMode, isAntumiRequest , PROCESS_OWNER_ENV, processOwner, parseProcessOwner } from '@antumi/protocol'
@@ -41,6 +42,7 @@ import { branchHolders, createProjectBranch, projectBranches, switchProjectBranc
 import { resolveStart } from './task-start'
 import { commitAll, commitAndPush, pushBranch } from './project-commit'
 import type { ProjectRegistry } from './project-registry'
+import { appendBriefNote, compactPromptDocument, draftBriefItems, extractBriefItems, mergeBriefItems, renderBriefDocument, type PromptDocument } from './prompt-brief'
 import { Rejection } from './rejection'
 import { isolatedHistoryHome } from './agents/isolated-history'
 import type { UsageReport } from './usage-source'
@@ -1455,19 +1457,138 @@ export class ConversationService {
     } finally { this.configurationChanges.delete(id) }
   }
 
-  // One prompt brief per task, written outside the worktree so read-only members can read it
-  // without dirtying the repo. The caller also includes this path in the agent's readable set.
-  async writePromptBrief(taskId: string, kind: string, content: string): Promise<string> {
-    const directory = path.join(this.sessionsRoot, 'prompt-briefs', taskId)
-    await mkdir(directory, { recursive: true, mode: 0o700 })
-    const key = createHash('sha256').update(content).digest('hex').slice(0, 16)
-    const file = path.join(directory, `${kind}-${key}.md`)
-    await writeFile(file, content, { mode: 0o600 })
-    return file
+  // One task brief per task (or per squad work), written outside the worktree so read-only
+  // members can read it without dirtying the repo. The brief file is regenerated from the base
+  // document plus the saved checklist progress, so a later start continues where the last left
+  // off. The caller also includes this path in the agent's readable set.
+  private briefPaths(scopeId: string, key: string) {
+    const directory = path.join(this.sessionsRoot, 'prompt-briefs', scopeId)
+    return {
+      directory,
+      base: path.join(directory, `${key}.base.md`),
+      state: path.join(directory, `${key}.progress.json`),
+      file: path.join(directory, `${key}.md`)
+    }
   }
 
-  async deletePromptBriefs(taskId: string): Promise<void> {
-    await rm(path.join(this.sessionsRoot, 'prompt-briefs', taskId), { recursive: true, force: true })
+  private async readBriefProgress(file: string): Promise<BriefProgress | null> {
+    try {
+      const parsed = BriefProgress.safeParse(JSON.parse(await readFile(file, 'utf8')))
+      return parsed.success ? parsed.data : null
+    } catch {
+      return null
+    }
+  }
+
+  private async saveBriefProgress(file: string, progress: BriefProgress): Promise<void> {
+    await writeFile(file, JSON.stringify(progress, null, 2), { mode: 0o600 })
+  }
+
+  private async loadBrief(scopeId: string, key: string) {
+    const paths = this.briefPaths(scopeId, key)
+    let base: string
+    try {
+      base = await readFile(paths.base, 'utf8')
+    } catch {
+      throw new Rejection('task-brief-not-found', '这条会话还没有任务说明书')
+    }
+    const progress: BriefProgress = await this.readBriefProgress(paths.state) ?? { items: extractBriefItems(base), notes: [], planned: false, updatedAt: Date.now() }
+    return { paths, base, progress }
+  }
+
+  async writePromptBrief(scopeId: string, key: string, base: string): Promise<PromptDocument> {
+    const paths = this.briefPaths(scopeId, key)
+    await mkdir(paths.directory, { recursive: true, mode: 0o700 })
+    await writeFile(paths.base, base, { mode: 0o600 })
+    const previous = await this.readBriefProgress(paths.state)
+    const now = Date.now()
+    const items = previous
+      ? previous.planned ? previous.items : mergeBriefItems(extractBriefItems(base), previous.items)
+      : extractBriefItems(base)
+    const progress: BriefProgress = {
+      items,
+      notes: previous?.notes ?? [],
+      planned: previous?.planned ?? false,
+      updatedAt: now
+    }
+    await this.saveBriefProgress(paths.state, progress)
+    await writeFile(paths.file, renderBriefDocument(base, progress), { mode: 0o600 })
+    const digest = compactPromptDocument(base)
+    return { text: digest.text, path: paths.file, compacted: digest.compacted, progress }
+  }
+
+  async briefSnapshot(scopeId: string, key: string): Promise<BriefSnapshot> {
+    const brief = await this.loadBrief(scopeId, key)
+    try {
+      await stat(brief.paths.file)
+    } catch {
+      await writeFile(brief.paths.file, renderBriefDocument(brief.base, brief.progress), { mode: 0o600 })
+    }
+    return { path: brief.paths.file, progress: brief.progress }
+  }
+
+  async planTaskBrief(scopeId: string, key: string, drafts: readonly BriefItemDraft[]): Promise<BriefSnapshot> {
+    const brief = await this.loadBrief(scopeId, key)
+    const now = Date.now()
+    const items = draftBriefItems(drafts, brief.progress.items)
+    const progress: BriefProgress = {
+      items,
+      notes: appendBriefNote(brief.progress, { at: now, text: `整理执行清单（${items.length} 项）`, itemId: null }),
+      planned: true,
+      updatedAt: now
+    }
+    await this.saveBriefProgress(brief.paths.state, progress)
+    await writeFile(brief.paths.file, renderBriefDocument(brief.base, progress), { mode: 0o600 })
+    return { path: brief.paths.file, progress }
+  }
+
+  async checkTaskBrief(scopeId: string, key: string, input: BriefCheckInput): Promise<BriefSnapshot> {
+    const brief = await this.loadBrief(scopeId, key)
+    const target = input.item?.trim()
+    const noteText = input.note?.trim()
+    if (!target && !noteText) throw new Rejection('invalid-params', '需要 item 或 note')
+    const now = Date.now()
+    let items = brief.progress.items
+    let action: string | null = null
+    if (target) {
+      const index = items.findIndex((item) => item.id.toLowerCase() === target.toLowerCase())
+      if (index < 0) throw new Rejection('task-brief-item-not-found', `执行清单里没有 ${target}`)
+      const item = items[index]!
+      const done = input.done ?? true
+      items = items.map((each, at) => at === index ? {
+        ...each,
+        done,
+        doneAt: done ? (each.done ? each.doneAt : now) : null,
+        note: noteText ?? each.note
+      } : each)
+      action = noteText ?? (done ? `完成 ${item.id}` : `把 ${item.id} 改回未完成`)
+    } else if (noteText) {
+      action = noteText
+    }
+    const progress: BriefProgress = {
+      items,
+      notes: action ? appendBriefNote(brief.progress, { at: now, text: action, itemId: target ?? null }) : brief.progress.notes,
+      planned: brief.progress.planned,
+      updatedAt: now
+    }
+    await this.saveBriefProgress(brief.paths.state, progress)
+    await writeFile(brief.paths.file, renderBriefDocument(brief.base, progress), { mode: 0o600 })
+    return { path: brief.paths.file, progress }
+  }
+
+  // The brief's file when it already exists, for a continuation prompt that should point at it.
+  async taskBriefPath(scopeId: string, key: string): Promise<string | null> {
+    const file = this.briefPaths(scopeId, key).file
+    try {
+      await stat(file)
+      return file
+    } catch {
+      return null
+    }
+  }
+
+  async deletePromptBriefs(scopeId: string): Promise<void> {
+    await rm(path.join(this.sessionsRoot, 'prompt-briefs', scopeId), { recursive: true, force: true })
   }
 
   publishTaskConversation(id: string): void { this.changed(this.get(id)) }

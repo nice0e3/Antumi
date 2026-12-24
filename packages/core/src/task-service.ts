@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { squadReaderMode, agentBypassMode, restorePermissionMode, type ChatPermissionMode, type TaskReviewNotice } from '@antumi/protocol'
+import { squadReaderMode, agentBypassMode, restorePermissionMode, TASK_BRIEF_TOOLS, type ChatPermissionMode, type TaskReviewNotice } from '@antumi/protocol'
 import type { TaskCreationLink, TaskWriteLink } from './task-store'
 import type { AgentProfile } from '@antumi/protocol'
 import { stat } from 'node:fs/promises'
@@ -83,7 +83,7 @@ export type BranchNamer = (agent: AgentKind, title: string, modelProvider: strin
 const SLUG_WAIT_MS = 10_000
 
 // What a task needs of its chat.
-export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook' | 'writePromptBrief' | 'deletePromptBriefs'>>
+export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook' | 'writePromptBrief' | 'deletePromptBriefs' | 'taskBriefPath'>>
 
 export type TaskProfiles = { saved(id: string): AgentProfile | null; heldMode(profile: AgentProfile): Promise<ChatPermissionMode | null> }
 const PROFILE_UNFIT: Record<TaskProfileBlocker, string> = {
@@ -248,7 +248,12 @@ export class TaskService {
     const checkpoint = this.get(id).checkpoint
     if (!checkpoint) throw new Rejection('task-no-checkpoint', '这个任务还没有可继续的进度检查点')
     if (!this.chats?.restartFromCheckpoint) throw new Rejection('chat-unavailable')
-    await this.chats.restartFromCheckpoint(task.conversationId, checkpointContinuationPrompt(checkpoint, task))
+    const briefPath = await this.chats.taskBriefPath?.(task.id, 'task')
+    const continuation = checkpointContinuationPrompt(checkpoint, task)
+    const prompt = briefPath
+      ? `${continuation}\n\n任务说明书（含执行清单与已保存进度）：${briefPath}。继续前先用 ${TASK_BRIEF_TOOLS.status} 或读取该文件查看已完成项，从第一个未勾选的小任务继续，不要重复已完成的工作。`
+      : continuation
+    await this.chats.restartFromCheckpoint(task.conversationId, prompt)
     return this.changed(this.save(id, { status: 'running', awaitingInput: false }))
   }
 
@@ -781,6 +786,8 @@ export class TaskService {
     return this.launchChat(task, async () => {
       await this.squads?.cancel(task.id)
       await this.chats?.stopForTask(task.id)
+      // A redo starts fresh: its old checklist progress must not tick items it has not done.
+      await this.chats?.deletePromptBriefs?.(task.id)
       const attempt = task.attempts.length + 1
       const { repos, kept } = await restartBranches(task, this.dependenciesOf(task), attempt)
       const attempts = [...task.attempts, { reason: reason || null, branches: kept, at: Date.now() }]
@@ -898,7 +905,7 @@ export class TaskService {
       if (startKind(dependencies) === 'plan') {
         const workspace = await prepareRefineWorkspace(task, dependencies, await this.taskRoot(task))
         const previous = this.previousAttempt(task)
-        const brief = await this.promptDocument(task.id, 'plan', chatPlanDocument(task, workspace, dependencies, previous, images.prompt))
+        const brief = await this.promptDocument(task.id, chatPlanDocument(task, workspace, dependencies, previous, images.prompt))
         const { conversation, handoff } = await this.startTaskChat(task, agent, {
           cwd: workspace.cwd, extraDirs: workspace.dirs.filter((dir) => dir !== workspace.cwd && !workspace.references.has(dir)), referenceDirs: [...workspace.references], planOnly: true, session: 'new',
           readable: brief.path ? [...images.readable, brief.path] : images.readable, allowBypass: bypassable || allowBypass, ...launch, permissionMode, profile: as
@@ -953,7 +960,7 @@ export class TaskService {
       const document = coordinator
         ? leaderStartDocument(task, workspace, dependencies, previous, images.prompt, task.plan)
         : taskStartDocument(task, workspace, dependencies, previous, images.prompt, task.plan)
-      const brief = await this.promptDocument(task.id, coordinator ? 'leader' : 'task', document)
+      const brief = await this.promptDocument(task.id, document)
       const prompt = coordinator
         ? leaderStartPrompt(task, workspace, dependencies, previous, images.prompt, task.plan, coordinator, brief)
         : chatStartPrompt(task, workspace, dependencies, previous, images.prompt, task.plan, waits ? 'waits' : unattended !== undefined, permissionMode, unattended ? null : this.handedOut?.note(task) ?? null, brief)
@@ -1277,7 +1284,7 @@ export class TaskService {
       const images = await this.images(task)
       const workspace = await prepareRefineWorkspace(task, dependencies, await this.taskRoot(task))
       const previous = this.previousAttempt(task)
-      const document = await this.promptDocument(task.id, 'plan', chatPlanDocument(task, workspace, dependencies, previous, images.prompt))
+      const document = await this.promptDocument(task.id, chatPlanDocument(task, workspace, dependencies, previous, images.prompt))
       const { conversation, handoff } = await this.startTaskChat(task, agent, {
         cwd: workspace.cwd, extraDirs: workspace.dirs.filter((dir) => dir !== workspace.cwd && !workspace.references.has(dir)), referenceDirs: [...workspace.references], planOnly: true, session: 'new',
         readable: document.path ? [...images.readable, document.path] : images.readable, allowBypass: false, permissionMode: 'plan', ...choice, profile, ...(profile?.modelProvider ? { modelProvider: profile.modelProvider } : {})
@@ -1328,7 +1335,7 @@ export class TaskService {
         let readable = handoffPath ? [...images.readable, handoffPath] : images.readable
         let prompt: string | undefined
         if (opening) {
-          const document = await this.promptDocument(task.id, 'leader', leaderStartDocument(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan))
+          const document = await this.promptDocument(task.id, leaderStartDocument(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan))
           prompt = leaderStartPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan, opening.coordinator, document)
           if (document.path) readable = [...readable, document.path]
         }
@@ -1394,13 +1401,15 @@ export class TaskService {
     return this.chats
   }
 
-  // Long task documents go to a read-only file outside the worktree; the prompt keeps a digest.
-  private async promptDocument(taskId: string, kind: string, document: string): Promise<PromptDocument> {
-    const digest = compactPromptDocument(document)
-    if (!digest.compacted) return { text: document }
+  // Every task gets one brief file with its checklist and saved progress. Long documents keep
+  // only a bounded digest in the prompt; short ones stay inline with the brief's path and progress.
+  private async promptDocument(taskId: string, document: string): Promise<PromptDocument> {
     const write = this.chats?.writePromptBrief
-    if (!write) return { text: document }
-    return { text: digest.text, path: await write(taskId, kind, document) }
+    if (!write) {
+      const digest = compactPromptDocument(document)
+      return digest.compacted ? { text: digest.text, compacted: true } : { text: document, compacted: false }
+    }
+    return write(taskId, 'task', document)
   }
 
   // One start at a time per task.

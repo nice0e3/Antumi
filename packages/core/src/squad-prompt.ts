@@ -1,6 +1,6 @@
 import { SQUAD_TOOL_NAMES, type Squad, type SquadMember, type SquadWork, type Task } from '@antumi/protocol'
 import type { PlanBrief } from './agent-prompt'
-import { promptBriefNotice, type PromptDocument } from './prompt-brief'
+import { promptDocumentText, type PromptDocument } from './prompt-brief'
 
 const rosterLines = (squad: Squad) => squad.members.map((member) => `${member.id} · ${member.name} · ${member.agent} · ${member.id === squad.leaderId ? '队长' : member.capability} · ${member.role}`)
 
@@ -16,7 +16,7 @@ export function squadPlanBrief(squad: Squad): PlanBrief {
       `这个任务会交给团队「${squad.name}」执行，你是队长。现在先和我一起规划，这次只读代码、讨论和规划，不要修改任何文件。`,
       squadRoster(squad)
     ].join('\n'),
-    settle: '3. 我们达成一致后，给出完整的实现计划：目标、实现方案、涉及的文件、验收标准，以及分工：每项工作交给哪位成员、先后顺序（开发和测试串行，只读分析可以并行）。我批准后，你会用派活工具带领成员按这份计划执行。'
+    settle: '3. 我们达成一致后，给出完整的实现计划：目标、实现方案、涉及的文件、验收标准，以及分工：每项工作交给哪位成员、先后顺序（开发和测试串行，只读分析可以并行）；把可执行步骤按 P0/P1/P2 分组写成可勾选的小任务，每项写清验收标准。我批准后，你会用派活工具带领成员按这份计划执行。'
   }
 }
 
@@ -58,7 +58,7 @@ export function squadMemberBrief(work: SquadWork, context: string): string {
 export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWork, brief: PromptDocument | string): string {
   const document = typeof brief === 'string' ? { text: brief } : brief
   const briefBlock = document.path
-    ? `任务说明书：\n${promptBriefNotice(document.path, document.text)}`
+    ? `任务说明书：\n${promptDocumentText(document)}`
     : `任务说明书：\n${document.text}`
   return [
     `你是团队成员「${member.name}」。职责：${member.role || member.name}。`,

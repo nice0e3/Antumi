@@ -599,6 +599,16 @@ export function createRpcHandlers(
     conversations.get(id)
     return todos
   }
+  // A task brief belongs either to the task's conversation or to one squad member's work.
+  const briefOf = (id: string): { scopeId: string; key: string } => {
+    const conversation = conversations.get(id)
+    if (conversation.taskId) return { scopeId: conversation.taskId, key: 'task' }
+    if (conversation.squadRunId) {
+      const member = squads?.briefOfConversation(id)
+      if (member) return { scopeId: member.taskId, key: member.key }
+    }
+    throw new Rejection('task-brief-unavailable', '这条会话没有任务说明书')
+  }
   const createFromSourceDraft = async (id: string, draftId: string, task: RpcParsedParams<'tasks.create'>) => {
     const automatic = sources.automatic
     const run = automatic?.pending(id)
@@ -1165,6 +1175,22 @@ export function createRpcHandlers(
     },
     'todos.edit': ({ id, groupId, itemId, text }) => todosOf(id).edit(id, groupId, itemId, text),
     'todos.remove': ({ id, groupId, itemId }) => todosOf(id).remove(id, groupId, itemId),
+    'taskBriefs.get': ({ id }) => {
+      const { scopeId, key } = briefOf(id)
+      return conversations.briefSnapshot(scopeId, key)
+    },
+    'taskBriefs.plan': ({ id, items }) => {
+      const { scopeId, key } = briefOf(id)
+      return conversations.planTaskBrief(scopeId, key, items)
+    },
+    'taskBriefs.check': ({ id, item, done, note }) => {
+      const { scopeId, key } = briefOf(id)
+      return conversations.checkTaskBrief(scopeId, key, {
+        ...(item !== undefined ? { item } : {}),
+        ...(done !== undefined ? { done } : {}),
+        ...(note !== undefined ? { note } : {})
+      })
+    },
     'conversations.setArchived': ({ id, archived }) => { notChannel(id); return conversations.setArchived(id, archived) },
     'conversations.continue': ({ id, allowBypass, skipProjectSetup }) => continueAsUser(id, allowBypass, skipProjectSetup),
     'conversations.handoff': ({ id, agent, note, stopRunning, allowBypass, permissionMode, model, effort, references, images, modelProvider }) => { sources.automatic?.takeover(id); return conversations.handoff(id, agent, note, stopRunning, allowBypass, { permissionMode, model, effort, references, images, modelProvider }) },

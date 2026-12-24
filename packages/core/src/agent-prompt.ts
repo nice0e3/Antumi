@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { isMemoryNoteParagraph } from './agent-memory-note'
 import { PLAN_NOTE } from './plan-replies'
-import { promptBriefNotice, type PromptDocument } from './prompt-brief'
+import { promptDocumentText, type PromptDocument } from './prompt-brief'
 import {
   AGENT_CALL_TOOLS,
   SQUAD_CALL_TOOLS,
@@ -404,7 +404,7 @@ export function chatStartPrompt(
 ): string {
   const briefing = document ?? { text: taskStartDocument(task, workspace, dependencies, previous, images, plan) }
   const sections = [
-    briefing.path ? promptBriefNotice(briefing.path, briefing.text) : briefing.text,
+    promptDocumentText(briefing),
     handedOut ?? (unattended
       ? `先阅读相关代码，${plan ? '按上面的计划' : '按任务要求'}实现。${unattended === 'waits' ? UNATTENDED_WAITS_NOTE : UNATTENDED_NOTE}`
       : mode === 'plan'
@@ -459,7 +459,7 @@ export function leaderStartPrompt(
 ): string {
   const briefing = document ?? { text: leaderStartDocument(task, workspace, dependencies, previous, images, plan) }
   return [
-    briefing.path ? promptBriefNotice(briefing.path, briefing.text) : briefing.text,
+    promptDocumentText(briefing),
     rules
   ].filter((section) => section !== null).join('\n\n')
 }
@@ -501,12 +501,12 @@ export function chatPlanPrompt(
   const briefing = document ?? { text: chatPlanDocument(task, workspace, dependencies, previous, images) }
   const sections = [
     brief?.opening ?? '这个任务依赖的任务还没完成，现在先一起规划，等它们完成后再执行。这次只读代码、讨论和规划，不要修改任何文件。',
-    briefing.path ? promptBriefNotice(briefing.path, briefing.text) : briefing.text,
+    promptDocumentText(briefing),
     [
       '请这样进行：',
       '1. 先阅读相关代码，了解现状。',
       '2. 有不清楚的地方先问我，每次问几个最关键的问题。',
-      brief?.settle ?? '3. 我们达成一致后，给出完整的实现计划：目标、实现方案、涉及的文件、验收标准。我保存后，它会在依赖完成、开始执行时交给执行的 agent。'
+      brief?.settle ?? '3. 我们达成一致后，给出完整的实现计划：目标、实现方案、涉及的文件、验收标准；把可执行步骤按 P0/P1/P2 分组写成可勾选的小任务，每项写清验收标准。我保存后，它会在依赖完成、开始执行时交给执行的 agent。'
     ].join('\n')
   ]
   return sections.filter((section) => section !== null).join('\n\n')
