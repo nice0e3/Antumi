@@ -1,4 +1,4 @@
-import { realpath, stat } from 'node:fs/promises'
+import { realpath } from 'node:fs/promises'
 import net from 'node:net'
 import { resolve } from 'node:path'
 import { z } from 'zod'
@@ -13,8 +13,8 @@ import { compareVersions } from '../version-order'
 // How an app treats a backend of another build. One app per home (this machine, a WSL distro)
 // replaces any. A server several computers reach keeps one newer than the asking app: replacing
 // it would have two apps of different versions take turns at it (docs/REMOTE.md 版本).
-// executable: the binary this app starts its daemon with. A leftover process from a renamed or
-// overlaid copy can keep the same version string; the vnode path and inode are what macOS uses.
+// executable: the binary this app starts its daemon with, compared by path. Replacing the app in
+// place keeps the same version and path, so a daemon that was already running from it stays.
 export type ReplaceRule = { keepNewer?: boolean; executable?: string }
 
 // Whether the app of `version` replaces what runs at `running`.
@@ -29,37 +29,25 @@ async function sameExecutable(reported: string, expected: string): Promise<boole
   return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right
 }
 
-// A daemon of this version still has to be this build: same executable and inode, or no identity check.
+// A daemon of this version still has to run from this app's path, or no identity check.
 async function staleDaemon(info: Record<string, unknown>, version: string, rule: ReplaceRule): Promise<boolean> {
   const running = typeof info.version === 'string' ? info.version : undefined
   if (rule.keepNewer && running !== undefined && compareVersions(running, version) > 0) return false
   if (replaces(running, version, rule)) return true
   if (!rule.executable) return false
   const reported = typeof info.executable === 'string' ? info.executable : ''
-  // An older daemon cannot name its binary. After a same-version overlay that leftover is exactly
-  // the process macOS still attributes privacy prompts to.
+  // A daemon from before info named its binary: it may be a renamed copy of the same version.
   if (!reported) return true
-  if (!(await sameExecutable(reported, rule.executable))) return true
-  const reportedInode = typeof info.inode === 'string' ? info.inode : ''
-  // Same path is not the same file after an in-place overlay: the leftover process keeps the old
-  // inode. A daemon that names its binary but not the inode cannot be told apart that way, so the
-  // matching path is enough.
-  if (!reportedInode) return false
-  const expectedInode = await stat(rule.executable).then((entry) => String(entry.ino), () => '')
-  return expectedInode !== '' && reportedInode !== expectedInode
+  return !(await sameExecutable(reported, rule.executable))
 }
 
 // Core does not report its binary. The PID in core.json is what the app inspects, the same way
-// it tells a leftover daemon from this build.
+// it tells a leftover core from this build.
 async function leftoverCore(pid: number, version: string, rule: ReplaceRule): Promise<boolean> {
   if (!rule.executable || pid <= 0) return false
   const image = await processImage(pid)
   if (!image.executable) return false
-  return staleDaemon({
-    version,
-    executable: image.executable,
-    ...(image.inode ? { inode: image.inode } : {})
-  }, version, rule)
+  return staleDaemon({ version, executable: image.executable }, version, rule)
 }
 
 // The rules for replacing a running daemon and core with an app's own, on plain Node: the desktop

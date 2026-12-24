@@ -211,12 +211,12 @@ export async function restoreCore(onCoreReady?: (endpoint: CoreEndpoint) => void
 }
 
 // A daemon left running when the app was replaced under it (a dmg dragged over it, or a local
-// overlay) still runs from the old bundle: it asks for folder access again under that name, and
-// the old code keeps serving. Same version is not enough after an overlay: the vnode path and
-// inode have to match too. Busy at launch, it is asked again while the app runs, and replaced
-// once it runs nothing. A daemon that is gone altogether (it crashed, or was killed) is started
-// again too. A leftover same-version core is replaced with it; sessions live in the daemon, so
-// core restarting does not stop them.
+// overlay) keeps serving the old code. Only a renamed copy (another executable path) counts as
+// leftover for the same version: installing over the app in place keeps the path, so the daemon
+// that was already running from it stays until a newer version is installed. Busy at launch, it
+// is asked again while the app runs, and replaced once it runs nothing. A daemon that is gone
+// altogether (it crashed, or was killed) is started again too. A leftover old-version core is
+// replaced with it; sessions live in the daemon, so core restarting does not stop them.
 export function replaceOldDaemon(): Promise<void> {
   if (!app.isPackaged) return Promise.resolve()
   return serialized(async () => {

@@ -269,10 +269,11 @@ describe.skipIf(process.platform === 'win32')('backend lifecycle', () => {
       expect(daemon.asked).toEqual(['info', 'retire'])
     })
 
-    it('treats a same-path daemon whose inode is another build as leftover', async () => {
+    it('keeps a same-path daemon whose inode is another build', async () => {
       const daemon = await fakeDaemon({ version: APP, pid: 110, executable: HERE.executable, inode: '1' })
-      expect(await retireOldDaemon(APP, home, { executable: HERE.executable })).toBe(true)
-      expect(daemon.asked).toEqual(['info', 'retire'])
+      expect(await retireOldDaemon(APP, home, { executable: HERE.executable })).toBe(false)
+      expect(daemon.asked).toEqual(['info'])
+      expect(await daemonPresence(home)).toBe('there')
     })
 
     it('keeps a same-path daemon that names its binary but not the inode', async () => {
