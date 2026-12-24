@@ -862,6 +862,9 @@ export class TaskStore {
   private migrate(): void {
     const current = Number(this.db.prepare('PRAGMA user_version').get()?.user_version ?? 0)
     if (current >= MIGRATIONS.length) {
+      // A build ahead of this one wrote the database. Its version says nothing about what this build
+      // needs, so add the statements it left out and keep the version it set.
+      if (current > MIGRATIONS.length) schema.fillGaps(this.db)
       schema.verify(this.db, MIGRATIONS.length, current)
       return
     }

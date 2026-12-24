@@ -311,6 +311,26 @@ describe('TaskStore migrations', () => {
     checked.close()
   })
 
+  it('adds what a database another build wrote ahead of it is missing', () => {
+    const raw = new DatabaseSync(file)
+    const withoutCheckpoint = MIGRATIONS.findIndex((sql) => sql.includes('ADD COLUMN checkpoint'))
+    applyLegacyMigrations(raw, MIGRATIONS.slice(0, withoutCheckpoint))
+    // What the build that wrote it added, and it has no migration here for.
+    raw.exec('ALTER TABLE tasks ADD COLUMN handed_off TEXT')
+    raw.exec(`PRAGMA user_version = ${MIGRATIONS.length + 1}`)
+    raw.close()
+
+    const store = new TaskStore(file)
+    const task = store.create('Orchestrate')
+    expect(store.get(task.id)?.checkpoint).toBeNull()
+    const checked = new DatabaseSync(file)
+    expect(checked.prepare("SELECT name FROM pragma_table_info('tasks') WHERE name = 'handed_off'").get()).toBeDefined()
+    // The version stays where the build that wrote it left it.
+    expect(checked.prepare('PRAGMA user_version').get()?.user_version).toBe(MIGRATIONS.length + 1)
+    checked.close()
+    store.close()
+  })
+
   it('rolls back pending migrations if the resulting schema is incomplete', () => {
     const raw = new DatabaseSync(file)
     const before = MIGRATIONS.findIndex((sql) => sql.includes('ADD COLUMN limit_retired'))
