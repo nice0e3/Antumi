@@ -1,5 +1,5 @@
 import { ChildProcess, spawn } from 'node:child_process'
-import { backendToStart, daemonToStart, probeCore, readCoreEndpoint, runningCore, stopBackendForInstall as stopBackendForInstallAt } from '@antumi/protocol/node'
+import { backendToStart, daemonToStart, probeCore, readCoreEndpoint, runningCore } from '@antumi/protocol/node'
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('node:child_process', async (original) => ({ ...await original<typeof import('node:child_process')>(), spawn: vi.fn() }))
@@ -11,8 +11,7 @@ vi.mock('@antumi/protocol/node', () => ({
   daemonToStart: vi.fn(),
   probeCore: vi.fn(),
   readCoreEndpoint: vi.fn(async () => null),
-  runningCore: vi.fn(),
-  stopBackendForInstall: vi.fn()
+  runningCore: vi.fn()
 }))
 vi.mock('./login-shell-path', () => ({ loginShellPath: async () => '' }))
 
@@ -30,24 +29,6 @@ function withResourcesPath<T>(work: () => Promise<T>): Promise<T> {
     else Reflect.deleteProperty(process, 'resourcesPath')
   })
 }
-
-it('restores the daemon after an install fails to stop the core', async () => {
-  const { ensureBackend, stopBackendForInstall } = await import('./backend')
-  vi.mocked(spawn).mockImplementation(() => new ChildProcess())
-  vi.mocked(backendToStart).mockResolvedValue(['daemon', 'core'])
-  vi.mocked(runningCore).mockResolvedValue({ pid: 42, port: 12345, token: 'test', protocolVersion: 1 })
-  vi.mocked(stopBackendForInstallAt).mockResolvedValue({ stopped: false, blockers: null, process: 'core' })
-  await withResourcesPath(async () => {
-    await ensureBackend()
-    expect(await stopBackendForInstall()).toEqual({ stopped: false, blockers: null, process: 'core' })
-    vi.mocked(daemonToStart).mockResolvedValueOnce(true).mockResolvedValueOnce(false)
-    await ensureBackend()
-    await ensureBackend()
-    expect(vi.mocked(spawn).mock.calls.map(([, args]) => args?.[0])).toEqual([
-      expect.stringMatching(/daemon\.mjs$/), expect.stringMatching(/core\.mjs$/), expect.stringMatching(/daemon\.mjs$/)
-    ])
-  })
-})
 
 it('notifies onCoreReady promptly once a slow-starting core publishes its endpoint, ignoring stale PIDs', async () => {
   vi.useFakeTimers()

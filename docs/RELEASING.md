@@ -115,7 +115,7 @@ sed -i '' 's#badge/version-.*-blue#badge/version-X.Y.Z-blue#' README.md README.e
 
 发版前按 [AGENTS.md 的「Changelog」](../AGENTS.md#changelog) 过一遍条目：超出长度的精简成一两句，意思不变；别的不要改写。
 
-桌面端会把更新日志随安装包保存，按实际运行版本取对应段落：更新后首次启动展示前五条摘要，可展开完整说明，也可从「设置 → 更新 → 本次更新」重新打开。首次安装和降级不自动展示；已有安装首次使用这项功能时展示一次。没有对应版本说明的临时测试包不自动展示，「未发布」不会作为已发布说明。
+桌面端会把更新日志随安装包保存，按实际运行版本取对应段落：更新后首次启动展示前五条摘要，可展开完整说明，首次安装和降级不自动展示；已有安装首次使用这项功能时展示一次。没有对应版本说明的临时测试包不自动展示，「未发布」不会作为已发布说明。
 
 ### 4. 校验并提交
 
@@ -147,7 +147,7 @@ git push origin vX.Y.Z
 
 ## Android 手机端
 
-手机端（`packages/mobile`）不上应用商店，在 GitHub Releases 提供 APK，和桌面端分开发版：版本号只在 `packages/mobile/package.json` 和 `app.json`（`expo.version`，`android.versionCode` 每次加一）里改，不跟随上面五个 `package.json`，标签用 `mobile-vX.Y.Z`。App 的「检查更新」只认这种标签、带 `.apk` 附件的 Release。
+手机端（`packages/mobile`）不上应用商店，在 GitHub Releases 提供 APK，和桌面端分开发版：版本号只在 `packages/mobile/package.json` 和 `app.json`（`expo.version`，`android.versionCode` 每次加一）里改，不跟随上面五个 `package.json`，标签用 `mobile-vX.Y.Z`。手机端不再内置应用内检查更新，新版本从 Releases 下载对应 APK 安装。
 
 打包要本机装好 JDK 17 和 Android SDK，还要一把发布签名密钥。密钥只有一把，离线备份，永远不换：换了密钥，已安装的用户只能卸载重装。
 
@@ -198,12 +198,12 @@ release 包按架构拆成两个 APK，每部手机只下载自己那一份：`a
 - **Antumi-X.Y.Z-android-arm64-v8a.apk**：绝大多数手机选这个，近几年的安卓手机都是 64 位。
 - **Antumi-X.Y.Z-android-armeabi-v7a.apk**：只给很老或很便宜的 32 位手机。
 
-不确定就先装 arm64-v8a；提示「应用未安装」或「与设备不兼容」时，换另一个装就行。已经装了 Antumi 的，到 App 的 设置 → 检查更新，会直接给出适合这部手机的那个。
+不确定就先装 arm64-v8a；提示「应用未安装」或「与设备不兼容」时，换另一个装就行。已经装了 Antumi 的，下载对应 CPU 架构的 APK 直接覆盖安装即可。
 ```
 
 ## 鸿蒙手机端
 
-鸿蒙原生版（`packages/harmony`）也不上应用商店，在 GitHub Releases 提供**未签名**的 HAP：鸿蒙手机只装给它签过名的包，签名用的是用户自己的华为账号，所以发布的人不签（见 `docs/MOBILE.md` 的「鸿蒙原生版」）。和 Android 版分开发版：版本号在 `packages/harmony/AppScope/app.json5`（`versionName`，`versionCode` 每次加一），`packages/harmony/package.json` 的 `version` 跟着改成同一个，标签用 `harmony-vX.Y.Z`。桌面端和 Android 版的检查更新都不认这种标签。
+鸿蒙原生版（`packages/harmony`）也不上应用商店，在 GitHub Releases 提供**未签名**的 HAP：鸿蒙手机只装给它签过名的包，签名用的是用户自己的华为账号，所以发布的人不签（见 `docs/MOBILE.md` 的「鸿蒙原生版」）。和 Android 版分开发版：版本号在 `packages/harmony/AppScope/app.json5`（`versionName`，`versionCode` 每次加一），`packages/harmony/package.json` 的 `version` 跟着改成同一个，标签用 `harmony-vX.Y.Z`。桌面端和 Android 版没有应用内检查更新。
 
 打包要 HarmonyOS 命令行工具，版本和 `build-profile.json5` 的 `compileSdkVersion` 同一条线（26.0.0 用 Command Line Tools 26.0.0 Release，不要按日期挑：6.x 是另一条旧线，最近也在发维护版）。工具只能登录华为开发者联盟后从 [下载页](https://developer.huawei.com/consumer/cn/download/command-line-tools-for-hmos) 下载，许可只允许个人使用、不许转发，所以别用网上的镜像，也别放进公共 CI。发布的 HAP 由维护者自己从标签上的代码打包，不用别人打好的包。发布用的包不能带 `agc.local.json`：它会把自己的包名和客户端 ID 打进包里，`collect:hap` 发现了会拒绝。
 

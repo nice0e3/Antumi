@@ -176,17 +176,6 @@ contextBridge.exposeInMainWorld('antumi', {
     ipcRenderer.on('antumi:browser-focused', handler)
     return () => ipcRenderer.removeListener('antumi:browser-focused', handler)
   },
-  updateState: (): Promise<unknown> => ipcRenderer.invoke('antumi:update-state'),
-  checkForUpdate: (): Promise<unknown> => ipcRenderer.invoke('antumi:update-check'),
-  installUpdate: (confirmed?: string[]): Promise<unknown> => ipcRenderer.invoke('antumi:update-install', confirmed),
-  skipUpdate: (version: string | null): Promise<unknown> => ipcRenderer.invoke('antumi:update-skip', version),
-  setUpdateAutomatic: (automatic: boolean): Promise<unknown> => ipcRenderer.invoke('antumi:update-automatic', automatic),
-  setUpdatePrerelease: (prerelease: boolean): Promise<unknown> => ipcRenderer.invoke('antumi:update-prerelease', prerelease),
-  onUpdate: (listener: (state: unknown) => void): (() => void) => {
-    const handler = (_event: IpcRendererEvent, state: unknown) => listener(state)
-    ipcRenderer.on('antumi:update', handler)
-    return () => ipcRenderer.removeListener('antumi:update', handler)
-  },
   daemonBuild: (): Promise<unknown> => ipcRenderer.invoke('antumi:daemon-build'),
   replaceStaleDaemon: (confirmed?: string[]): Promise<unknown> => ipcRenderer.invoke('antumi:replace-stale-daemon', confirmed),
   onDaemonBuild: (listener: (state: unknown) => void): (() => void) => {

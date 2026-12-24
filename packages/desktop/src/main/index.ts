@@ -4,7 +4,6 @@ import { existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { spawn } from 'node:child_process'
 import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, protocol, safeStorage, screen, session, shell, systemPreferences, Tray, type OpenDialogOptions, type WebContents } from 'electron'
 import { z } from 'zod'
@@ -18,7 +17,7 @@ import { trayIconPath, trayMenuTemplate, WindowCloseController } from './system-
 import { applicationMenu } from './application-menu'
 import type { BackendFileRead } from './linux-backend/backend-elsewhere'
 import { ShortcutAction, ShortcutSettings } from '../shared/keyboard-shortcuts'
-import { ensureBackend, installBlockers, readDaemonBuild, replaceStaleDaemon, stopBackendForInstall } from './backend'
+import { ensureBackend, readDaemonBuild, replaceStaleDaemon } from './backend'
 import { AppBackend } from './app-backend'
 import { BackendLocation, SaveBackendServer, sameLocation } from '../shared/backend-location'
 import { NoticeTarget, openTargetArgument, pendingTargetArgument, takeWatchedBackend, writeWatchedBackend, type WatchedBackendRef } from './watched-backends'
@@ -32,10 +31,6 @@ import { WindowSlot } from './browser/window-slot'
 import { findBookmarkSources, htmlBookmarks, readBookmarkSource, type BookmarkPlaces } from './browser/bookmark-import'
 import { defaultBrowserHomepage } from './browser/browser-homepage'
 import { installedApps, openWith, type InstalledApp } from './open-with'
-import { AppUpdater, InstallBlocked } from './app-update'
-import { bundleOf, leftovers, relaunchBundle, stageFromDmg, swapBlocked, swapInto } from './app-bundle-swap'
-import { appImageBlocked, replaceAppImage } from './app-image-swap'
-import { replaceMacBundle } from './mac-update-backend'
 import { VisualizationPages } from './visualization-pages'
 import { AgentPreviewPages } from './agent-preview-pages'
 import { PluginPageBundles } from './plugin-page-bundles'
@@ -773,8 +768,7 @@ ipcMain.handle('antumi:voice-open-external', async (event, url: unknown) => {
 })
 
 ipcMain.handle('antumi:core-endpoint', () => {
-  // Not while an update stops core to replace its files.
-  if (updater?.current().status !== 'installing') backend.restoreCore()
+  backend.restoreCore()
   return backend.coreEndpoint()
 })
 
@@ -1189,115 +1183,6 @@ ipcMain.handle('antumi:desktop-pet-action', (event, action: unknown) => {
   else deliver()
 })
 
-// Newer Antumi releases on GitHub. Only a packaged app looks, unless ANTUMI_UPDATE_API points it at
-// a stand-in for GitHub's API (to try an update by hand). On macOS the app replaces its own bundle;
-// elsewhere the user downloads the installer.
-const updateApi = process.env.ANTUMI_UPDATE_API
-const updater = app.isPackaged || updateApi ? new AppUpdater({
-  current: app.getVersion(),
-  platform: process.platform,
-  arch: process.arch,
-  linuxPackage: process.env.APPIMAGE ? 'AppImage' : 'deb',
-  api: updateApi ?? 'https://api.github.com',
-  preferencesFile: join(app.getPath('userData'), 'update.json'),
-  downloads: join(app.getPath('userData'), 'updates'),
-  // Chromium's network stack, so the system proxy applies as in the browser.
-  fetch: (url, init) => net.fetch(url, init),
-  installBlocked: async () => {
-    if (!app.isPackaged) return 'not-packaged'
-    if (process.platform === 'darwin') return swapBlocked(bundleOf(app.getPath('exe')))
-    // Only an app the NSIS installer put there can be updated by running the next one.
-    if (process.platform === 'win32') return (await exists(join(dirname(app.getPath('exe')), 'Uninstall Antumi.exe'))) ? null : 'not-installed'
-    if (process.platform === 'linux') return appImageBlocked(process.env.APPIMAGE)
-    return 'unsupported'
-  },
-  install: async (installer, version, confirmed) => {
-    if (process.platform === 'win32') return installOnWindows(installer, confirmed)
-    if (process.platform === 'linux') return installAppImage(installer)
-    const bundle = bundleOf(app.getPath('exe'))
-    if (!bundle) throw new Error('not-a-bundle')
-    // Named before staging, so the user is asked before the new version is copied out.
-    if (!confirmed) {
-      const blockers = await installBlockers()
-      if (blockers?.length) throw new InstallBlocked(blockers)
-    }
-    const staged = await stageFromDmg(installer, bundle, version)
-    await replaceMacBundle({
-      stop: () => stopBackendForInstall(confirmed),
-      restore: () => ensureBackend(broadcastCoreReady),
-      replaceBundle: () => swapInto(bundle, staged)
-    })
-    try {
-      await relaunchBundle(bundle)
-    } catch (error) {
-      // The old bundle is already renamed: better a relaunch with the wrong attribution than none.
-      console.error('[antumi] could not relaunch through LaunchServices', error)
-      app.relaunch()
-    }
-    app.quit()
-  },
-  publish: (state) => mainWindow?.webContents.send('antumi:update', state)
-}) : null
-
-// Windows will not overwrite an exe that runs, and daemon and core run as Antumi.exe from the
-// install folder, so both must exit before the installer starts.
-// The installer then runs silently into the same folder (--updated keeps it an update) and starts
-// the new version when done (--force-run).
-async function installOnWindows(installer: string, confirmed?: readonly string[]): Promise<void> {
-  const backend = await stopBackendForInstall(confirmed)
-  if (!backend.stopped) {
-    if (backend.blockers) throw new InstallBlocked(backend.blockers)
-    // Part of it may have gone before the rest would not: bring back what is missing.
-    void ensureBackend(broadcastCoreReady)
-    throw new Error(backend.process === 'core' ? 'core-unresponsive' : 'daemon-unresponsive')
-  }
-  const child = spawn(installer, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true })
-  try {
-    await new Promise<void>((resolve, reject) => {
-      child.once('spawn', resolve)
-      child.once('error', reject)
-    })
-  } catch (error) {
-    // Nothing replaced the app: bring back what was stopped for it.
-    void ensureBackend(broadcastCoreReady)
-    throw error
-  }
-  child.unref()
-  app.quit()
-}
-
-// The executable this runs from lives in the AppImage's mount, gone once it quits: the relaunch
-// goes through the AppImage, by then the new version. Daemon and core outlive the app, as on macOS.
-async function installAppImage(installer: string): Promise<void> {
-  const appImage = process.env.APPIMAGE
-  if (!appImage) throw new Error('not-appimage')
-  await replaceAppImage(appImage, installer)
-  app.relaunch({ execPath: appImage, args: process.argv.slice(1) })
-  app.quit()
-}
-
-// The bundles an update put aside, gone once the new version runs.
-async function removeUpdateLeftovers(): Promise<void> {
-  const bundle = process.platform === 'darwin' && app.isPackaged ? bundleOf(app.getPath('exe')) : null
-  if (!bundle) return
-  for (const path of await leftovers(bundle)) await shell.trashItem(path).catch(() => {})
-}
-
-ipcMain.handle('antumi:update-state', () => updater?.current() ?? null)
-ipcMain.handle('antumi:update-check', () => updater?.check())
-ipcMain.handle('antumi:update-install', (event, confirmed: unknown) => {
-  if (event.sender !== mainWindow?.webContents) return
-  const ids = z.array(z.string().min(1)).nonempty().optional().safeParse(confirmed)
-  // The state it leaves, so the window that asked can offer to stop what blocked it.
-  if (ids.success) return updater?.install(ids.data).then(() => updater.current())
-})
-ipcMain.handle('antumi:update-skip', (_event, version: unknown) => updater?.skip(typeof version === 'string' ? version : null))
-ipcMain.handle('antumi:update-automatic', (event, automatic: unknown) => {
-  if (event.sender !== mainWindow?.webContents || typeof automatic !== 'boolean') return
-  return updater?.setAutomatic(automatic)
-})
-ipcMain.handle('antumi:update-prerelease', (_event, prerelease: unknown) => updater?.setPrerelease(prerelease === true))
-
 function publishDaemonBuild(): void {
   void readDaemonBuild().then((state) => {
     if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
@@ -1379,16 +1264,12 @@ void app.whenReady().then(async () => {
   if (process.platform === 'win32') app.setAppUserModelId('dev.antumi.desktop')
   uiLocale = resolveUiLocale('system', app.getPreferredSystemLanguages())
   Menu.setApplicationMenu(Menu.buildFromTemplate(applicationMenu(uiLocale, process.platform)))
-  // Apply a previously verified download before opening a window or starting the backend.
-  if (await updater?.start()) return
   closeBehavior = await readCloseBehavior(closeBehaviorFile)
   if (appQuitting) return
-  // Start launching daemon and core alongside tray/window creation once pending updates are cleared.
   const backendStart = backend.start()
   createSystemTray()
   mainWindowInitialized = true
   createWindow()
-  void removeUpdateLeftovers()
   // After the backend: ensureBackend may move the home, and the host file belongs in the one core reads.
   // Elsewhere, tabs go out through the backend's machine where it can, and downloads are put where
   // the agent reads them where this machine has no path to its files.
@@ -1413,11 +1294,9 @@ void app.whenReady().then(async () => {
   // A failed check is only logged: the next tick tries again.
   setInterval(
     () => {
-      if (updater?.current().status !== 'installing') {
-        void backend.replaceOldDaemon()
-          .then(() => publishDaemonBuild())
-          .catch((error: unknown) => console.error('[antumi] the old daemon was not replaced', error))
-      }
+      void backend.replaceOldDaemon()
+        .then(() => publishDaemonBuild())
+        .catch((error: unknown) => console.error('[antumi] the old daemon was not replaced', error))
     },
     OLD_DAEMON_CHECK_MS
   ).unref()
@@ -1446,12 +1325,10 @@ app.on('before-quit', (event) => {
   appQuitting = true
   desktopPet.destroy()
   closeController.cancelPrompt()
-  // Preferences live in localStorage, which Chromium writes to disk a little later; an update's
-  // relaunch could otherwise start on the choice made just before it.
+  // Preferences live in localStorage, which Chromium writes to disk a little later.
   session.defaultSession.flushStorageData()
   panelWindows.beginQuit()
   voiceService.dispose()
-  updater?.stop()
   backend.stop()
   watchedBackend?.backend.stop()
   watchedBackend = null

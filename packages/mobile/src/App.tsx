@@ -5,7 +5,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { Fingerprint } from 'lucide-react-native'
 import * as LocalAuthentication from 'expo-local-authentication'
-import { ApkUpdateSheet } from './components/apk-update-sheet'
 import { Button } from './components/ui'
 import { t } from './i18n'
 import { decodeChatLink, decodePairingCode } from '@antumi/protocol'
@@ -13,7 +12,6 @@ import { push, reset } from './navigation'
 import { NativeNavigator } from './native-navigation'
 import { boot, openComputer, startNotificationRouting, unlock, useSession } from './session'
 import { restoreStatusBar } from './status-bar'
-import { checkDaily } from './updates'
 import { useTheme } from './theme'
 
 function LockScreen() {
@@ -64,7 +62,6 @@ export function App() {
       opened(await Linking.getInitialURL())
       if (mounted) stopRouting = startNotificationRouting()
     })
-    void checkDaily()
     const links = Linking.addEventListener('url', ({ url }) => opened(url))
     const returned = AppState.addEventListener('change', (state) => { if (state === 'active') restoreStatusBar() })
     return () => {
@@ -91,7 +88,6 @@ export function App() {
             </View>
           ) : null}
           {ready && locked ? <View style={styles.lockShade}><LockScreen /></View> : null}
-          {ready && !locked ? <ApkUpdateSheet /> : null}
         </View>
       </KeyboardProvider>
     </SafeAreaProvider>

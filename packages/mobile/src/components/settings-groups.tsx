@@ -1,9 +1,9 @@
 import { useEffect, useState, type ComponentProps, type ReactElement } from 'react'
-import { ActivityIndicator, Alert, AppState, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View, useColorScheme } from 'react-native'
+import { Alert, AppState, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View, useColorScheme } from 'react-native'
+import * as Application from 'expo-application'
 import * as LocalAuthentication from 'expo-local-authentication'
-import { BatteryCharging, Bell, Download, Fingerprint, Gauge, Info, KeyRound, Laptop, LogOut, MessageSquare, Palette, Pencil, RefreshCw, Settings, Shield, SunMoon, Wifi, WifiOff } from 'lucide-react-native'
+import { BatteryCharging, Bell, Fingerprint, Gauge, Info, KeyRound, Laptop, LogOut, MessageSquare, Palette, Pencil, RefreshCw, Settings, Shield, SunMoon, Wifi, WifiOff } from 'lucide-react-native'
 import { androidNotices, backgroundService, computerNotices } from '../android-connection'
-import { apkUpdatesAvailable, openApkUpdate } from '../apk-update'
 import { t } from '../i18n'
 import { push, reset, useNavigation } from '../navigation'
 import { APPEARANCES, PALETTE_NAMES, appearanceOf, paletteOf, type AppearanceChoice, type PaletteName } from '../appearance-choice'
@@ -13,8 +13,6 @@ import { sshAvailable } from '../ssh'
 import { sshSummary } from '../ssh-config'
 import { computerLabel, type Computer } from '../storage'
 import { PALETTES, radius, space, type, useTheme } from '../theme'
-import { checkNow, currentVersion, updatesSupported, useUpdate } from '../updates'
-import { updateFailure } from '../update-failure'
 import { Dialog } from './dialog'
 import { Button, ListGroup, ListRow, Muted, Segmented, tap } from './ui'
 
@@ -265,33 +263,13 @@ export function ThisComputerGroup({ computer }: { computer: Computer }) {
   )
 }
 
-// The app's version and its updates, then the line about where the phone connects.
+// The app's version, then the line about where the phone connects.
 export function AboutGroup() {
   const theme = useTheme()
-  const [checked, setChecked] = useState<null | 'checking' | 'none' | { failure: string }>(null)
-  // One the daily check found shows here before anything is checked by hand.
-  const found = useUpdate((s) => s.found)
-  const check = async () => {
-    setChecked('checking')
-    try {
-      setChecked(await checkNow() ? null : 'none')
-    } catch (error) {
-      setChecked({ failure: updateFailure(error, 'updateFailed') })
-    }
-  }
-  const updateText = checked === 'checking' ? null : checked && typeof checked === 'object' ? checked.failure
-    : found ? t('updateAvailable', { version: found.version }) : checked === 'none' ? t('upToDate') : null
   return (
     <>
       <ListGroup title={t('about')}>
-        <ListRow icon={Info} title={t('appName')} chevron={false} trailing={<Text style={[type.rowSub, { color: theme.textMuted }]}>{currentVersion()}</Text>} />
-        {updatesSupported ? (
-          <ListRow key="check" icon={RefreshCw} title={t('checkUpdate')} subtitle={updateText} subtitleLines={3} chevron={false}
-            trailing={checked === 'checking' ? <ActivityIndicator color={theme.textMuted} /> : null} onPress={checked === 'checking' ? undefined : () => void check()} />
-        ) : null}
-        {updatesSupported && found ? (
-          <ListRow key="update" icon={Download} iconTone="accent" title={t(apkUpdatesAvailable ? 'updateNow' : 'download')} subtitle={found.version} onPress={() => openApkUpdate(found)} />
-        ) : null}
+        <ListRow icon={Info} title={t('appName')} chevron={false} trailing={<Text style={[type.rowSub, { color: theme.textMuted }]}>{Application.nativeApplicationVersion ?? '0.0.0'}</Text>} />
       </ListGroup>
       <Muted center>{t('settingsFooter')}</Muted>
     </>

@@ -3,7 +3,6 @@ package app.antumi.android
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -140,13 +139,6 @@ class AntumiAndroidModule : Module() {
             token?.let { notices.take(it) ?: taskReviews.take(it) }
         }.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
 
-        AsyncFunction("installUpdate") { contentUri: String ->
-            val activity = requireNotNull(appContext.currentActivity)
-            activity.startActivity(Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(Uri.parse(contentUri), "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            })
-        }.runOnQueue(expo.modules.kotlin.functions.Queues.MAIN)
         AsyncFunction("canNotifyComputer") { channel: String, promise: Promise ->
             withComputerNotices(promise) { it.allowed(channel) }
         }.runOnQueue(Queues.MAIN)

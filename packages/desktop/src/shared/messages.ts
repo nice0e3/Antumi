@@ -10146,8 +10146,8 @@ export const MESSAGES = {
     "en": "Review"
   },
   "SettingsPage.versionsUpdatesConnectionAndGit": {
-    "zh": "版本、更新、连接状态与 Git。",
-    "en": "Versions, updates, connection status and Git."
+    "zh": "版本、连接状态与 Git。",
+    "en": "Versions, connection status and Git."
   },
   "SettingsPage.protocol": {
     "zh": "协议",
@@ -14576,97 +14576,13 @@ export const MESSAGES = {
     "zh": "{value1}月{value2}日 {value3}",
     "en": "{value1}/{value2} {value3}"
   },
-  "AppUpdate.newVersion": {
-    "zh": "新版本 {version}",
-    "en": "New version {version}"
-  },
-  "AppUpdate.available": {
-    "zh": "Antumi {version} 可以更新了",
-    "en": "Antumi {version} is available"
-  },
-  "AppUpdate.current": {
-    "zh": "当前版本 {version}",
-    "en": "You have {version}"
-  },
-  "AppUpdate.installAndRestart": {
-    "zh": "下载并安装",
-    "en": "Download and install"
-  },
-  "AppUpdate.installDownloaded": {
-    "zh": "安装并重启",
-    "en": "Install and restart"
-  },
-  "AppUpdate.downloadInstaller": {
-    "zh": "下载安装包",
-    "en": "Download installer"
-  },
-  "AppUpdate.details": {
-    "zh": "更新详情",
-    "en": "Update details"
-  },
   "AppUpdate.releasePage": {
     "zh": "发布页",
     "en": "Release page"
   },
-  "AppUpdate.skipVersion": {
-    "zh": "跳过此版本",
-    "en": "Skip this version"
-  },
-  "AppUpdate.downloading": {
-    "zh": "正在下载 {percent}%",
-    "en": "Downloading {percent}%"
-  },
-  "AppUpdate.installing": {
-    "zh": "正在安装，完成后自动重启…",
-    "en": "Installing; Antumi restarts when done…"
-  },
-  "AppUpdate.restartNote": {
-    "zh": "正在运行的 Agent 和终端需要先停止才能安装，停止前会列出它们请你确认。",
-    "en": "Running agents and terminals must stop before installing; you are asked first, with a list of them."
-  },
-  "AppUpdate.manualMac": {
-    "zh": "下载后打开 dmg，把 Antumi 拖进「应用程序」替换旧版本。打开时被拦的话，到 系统设置 → 隐私与安全性 点「仍要打开」。",
-    "en": "Open the dmg and drag Antumi into Applications to replace the old version. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway."
-  },
-  "AppUpdate.manualWindows": {
-    "zh": "下载后运行安装程序，它会替换旧版本。",
-    "en": "Run the installer once downloaded; it replaces the old version."
-  },
-  "AppUpdate.failed": {
-    "zh": "更新失败：{reason}",
-    "en": "Update failed: {reason}"
-  },
   "AppUpdate.retry": {
     "zh": "重试",
     "en": "Retry"
-  },
-  "AppUpdate.errorDownload": {
-    "zh": "下载失败，请检查网络",
-    "en": "the download failed; check your connection"
-  },
-  "AppUpdate.errorNetwork": {
-    "zh": "连不上 GitHub，换个网络或开关 VPN 后再试",
-    "en": "could not reach GitHub; try another network, or turn your VPN on or off"
-  },
-  "AppUpdate.errorRateLimited": {
-    "zh": "GitHub 暂时拒绝了查询，多半是同一网络查得太频繁，稍后再试或换个网络",
-    "en": "GitHub refused for now, usually because this network asked too often; try later or on another network"
-  },
-  "AppUpdate.errorIncomplete": {
-    "zh": "安装包没有下载完整",
-    "en": "the installer did not download completely"
-  },
-  "AppUpdate.errorDigest": {
-    "zh": "安装包校验不通过",
-    "en": "the installer failed its checksum"
-  },
-  "AppUpdate.errorBadInstaller": {
-    "zh": "安装包内容不对",
-    "en": "the installer is not the expected Antumi build"
-  },
-  "AppUpdate.updates": {
-    "zh": "更新",
-    "en": "Updates"
   },
   "AppUpdate.checkNow": {
     "zh": "检查更新",
@@ -14675,114 +14591,6 @@ export const MESSAGES = {
   "AppUpdate.checking": {
     "zh": "正在检查…",
     "en": "Checking…"
-  },
-  "AppUpdate.upToDate": {
-    "zh": "已是最新版本",
-    "en": "Up to date"
-  },
-  "AppUpdate.checkFailed": {
-    "zh": "检查失败：{reason}",
-    "en": "Check failed: {reason}"
-  },
-  "AppUpdate.lastChecked": {
-    "zh": "上次检查 {time}",
-    "en": "Last checked {time}"
-  },
-  "AppUpdate.skipped": {
-    "zh": "已跳过 {version}",
-    "en": "Skipped {version}"
-  },
-  "AppUpdate.unskip": {
-    "zh": "取消跳过",
-    "en": "Undo skip"
-  },
-  "AppUpdate.automatic": {
-    "zh": "后台自动更新",
-    "en": "Automatic background updates"
-  },
-  "AppUpdate.automaticDescription": {
-    "zh": "自动检查并下载新版本，下次启动时安装。下载后也可点击左下角「安装并重启」立即更新。",
-    "en": "Check for updates and download them in the background. Install on the next launch, or click “Install and restart” in the bottom-left corner to update now."
-  },
-  "AppUpdate.installOnNextLaunch": {
-    "zh": "更新已下载，下次启动时自动安装，也可以立即安装并重启。",
-    "en": "Update downloaded. It will install on the next launch, or you can install and restart now."
-  },
-  "AppUpdate.automaticSaveFailed": {
-    "zh": "自动更新设置未能保存，请重试。",
-    "en": "Could not save the automatic update preference. Please try again."
-  },
-  "AppUpdate.prerelease": {
-    "zh": "接收测试版",
-    "en": "Include pre-releases"
-  },
-  "AppUpdate.prereleaseDescription": {
-    "zh": "也提示带 beta 等后缀的预发布版本，可能不稳定。",
-    "en": "Also offer beta and other pre-release versions, which may be unstable."
-  },
-  "AppUpdate.updatesDescription": {
-    "zh": "每 6 小时到 GitHub 查一次新版本。",
-    "en": "Looks for a new version on GitHub every 6 hours."
-  },
-  "AppUpdate.restartNoteWindows": {
-    "zh": "安装时 Antumi 会关闭，装好后自动重新打开。所有 Agent 和终端都停下后才能安装。",
-    "en": "Antumi closes while it installs and reopens when done. It installs only once no agent or terminal is running."
-  },
-  "AppUpdate.errorBackendUnresponsive": {
-    "zh": "Antumi 后台没有按时退出，安装程序没有运行；稍后重试",
-    "en": "the Antumi backend did not stop in time, so the installer did not run; try again shortly"
-  },
-  "AppUpdate.stopAndInstall": {
-    "zh": "停止并安装",
-    "en": "Stop and install"
-  },
-  "AppUpdate.blockerTask": {
-    "zh": "任务：{title}",
-    "en": "Task: {title}"
-  },
-  "AppUpdate.coreUnresponsive": {
-    "zh": "未能确认 Antumi 核心服务已退出，请重试",
-    "en": "could not confirm the Antumi core has exited. Try again"
-  },
-  "AppUpdate.daemonUnresponsive": {
-    "zh": "未能确认 Antumi 进程管理服务已退出，请重试",
-    "en": "could not confirm the Antumi session daemon has exited. Try again"
-  },
-  "AppUpdate.blockerClosed": {
-    "zh": "{label}（已关闭）",
-    "en": "{label} (closed)"
-  },
-  "AppUpdate.blockerTerminal": {
-    "zh": "终端：{title}",
-    "en": "Terminal: {title}"
-  },
-  "AppUpdate.blockerConversation": {
-    "zh": "会话：{title}",
-    "en": "Conversation: {title}"
-  },
-  "AppUpdate.blockerAgent": {
-    "zh": "{agent} 进程",
-    "en": "{agent} process"
-  },
-  "AppUpdate.blockerUnknown": {
-    "zh": "无法识别的进程",
-    "en": "An unrecognised process"
-  },
-  "AppUpdate.open": {
-    "zh": "打开",
-    "en": "Open"
-  },
-  "AppUpdate.closeTerminal": {
-    "zh": "关闭",
-    "en": "Close"
-  },
-  "AppUpdate.sessionsInTheWay": {
-    "zh": "以下 Agent 或终端还在运行，安装前会停止它们。正在执行的操作会中断，未保存的内容可能丢失；任务、聊天记录和工作树会保留。",
-    "en": "These agents or terminals are still running and will be stopped before installing. Work in progress is interrupted and unsaved changes may be lost; tasks, chat history and worktrees are kept."
-  },
-  "AppUpdate.errorAgentsRunning": {
-    "zh": "仍有 Agent 或终端在运行",
-    "en": "agents or terminals are still running"
   },
   "ModelProviderSettings.plan": { "zh": "套餐", "en": "Plan" },
   "ModelProviderSettings.custom": { "zh": "自定义", "en": "Custom" },
@@ -16146,7 +15954,6 @@ export const MESSAGES = {
   "Updates.availableCount": {"zh": "有 {count} 项更新", "en": "{count} {count, plural, one {update} other {updates}} available"},
   "Updates.none": {"zh": "已没有待处理的更新。", "en": "No updates remaining."},
   "Updates.checkFailed": {"zh": "检查更新失败", "en": "Could not check for updates"},
-  "Updates.pluginVersion": {"zh": "可更新至 {version}", "en": "Update available: {version}"},
   "Updates.agentInUse": {"zh": "使用中，空闲后可升级", "en": "In use; upgrade when idle"},
   "Updates.ignoreAgentVersion": {"zh": "忽略此版本", "en": "Skip this version"},
   "Updates.backendAgents": {"zh": "升级当前连接后端上的 Agent。", "en": "Updates agents on the connected backend."},
@@ -16156,7 +15963,6 @@ export const MESSAGES = {
   "Updates.highlights": {"zh": "更新摘要", "en": "Highlights"},
   "Updates.fullChangelog": {"zh": "完整更新日志", "en": "Full release notes"},
   "Updates.gotIt": {"zh": "知道了", "en": "Got it"},
-  "Updates.currentRelease": {"zh": "本次更新", "en": "What’s new"},
   "Updates.badge": {"zh": "{count} 项可用更新", "en": "{count} {count, plural, one {update} other {updates}} available"},
   "CloseConfirm.title": {"zh": "关闭 Antumi", "en": "Close Antumi"},
   "CloseConfirm.description": {"zh": "最小化到系统托盘会保持通知与内置浏览器运行，随时可从托盘图标重新打开；直接退出仅关闭桌面窗口，后台运行中的 Agent 不受影响。", "en": "Minimizing to the system tray keeps notifications and the built-in browser running so you can reopen Antumi from the tray icon. Quitting closes only the desktop window; Agents running in the background are not affected."},

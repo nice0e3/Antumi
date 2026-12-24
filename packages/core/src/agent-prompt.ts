@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { isMemoryNoteParagraph } from './agent-memory-note'
 import { PLAN_NOTE } from './plan-replies'
+import { promptBriefNotice, type PromptDocument } from './prompt-brief'
 import {
   AGENT_CALL_TOOLS,
   SQUAD_CALL_TOOLS,
@@ -358,20 +359,15 @@ export function knowledgeBaseNote(base: KnowledgeBase): string {
 // What a scheduled run is told first now lives in protocol, where clients fold it away.
 export { LOOK_ONLY_NOTE, UNATTENDED_NOTE, UNATTENDED_WAITS_NOTE } from '@antumi/protocol'
 
-// The opening request follows the selected mode; a saved plan comes along to be checked against
-// the current code. Only scheduled runs get the unattended instruction.
-export function chatStartPrompt(
+// The variable task content a start carries. Long enough, it is written to a file and the prompt
+// keeps a digest and the path (see prompt-brief).
+export function taskStartDocument(
   task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource' | 'checkpoint'>,
   workspace: Workspace,
   dependencies: readonly Pick<Task, 'id' | 'title' | 'repos'>[],
   previous: PreviousAttempt | null = null,
   images: PromptImages = NO_IMAGES,
-  plan: Pick<TaskPlan, 'markdown'> | null = null,
-  // waits: nobody watches, but what the agent asks waits for the user (a saved agent held to a mode that asks).
-  unattended: boolean | 'waits' = false,
-  mode = 'plan',
-  // A task a conversation handed out: what it is told in place of how to start (handedOutTaskNote).
-  handedOut: string | null = null
+  plan: Pick<TaskPlan, 'markdown'> | null = null
 ): string {
   const checkpoint = task.checkpoint
     ? `<task-checkpoint>\n${task.checkpoint.summary}${task.checkpoint.nextSteps.length
@@ -385,7 +381,30 @@ export function chatStartPrompt(
       : null,
     plan
       ? `依赖的任务完成之前，我们已经定下了下面的计划。先对照现在的代码核对一遍，需要调整的地方说明原因：\n<saved-plan>\n${plan.markdown.trim()}\n</saved-plan>`
-      : null,
+      : null
+  ]
+  return sections.filter((section) => section !== null).join('\n\n')
+}
+
+// The opening request follows the selected mode; a saved plan comes along to be checked against
+// the current code. Only scheduled runs get the unattended instruction.
+export function chatStartPrompt(
+  task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource' | 'checkpoint'>,
+  workspace: Workspace,
+  dependencies: readonly Pick<Task, 'id' | 'title' | 'repos'>[],
+  previous: PreviousAttempt | null = null,
+  images: PromptImages = NO_IMAGES,
+  plan: Pick<TaskPlan, 'markdown'> | null = null,
+  // waits: nobody watches, but what the agent asks waits for the user (a saved agent held to a mode that asks).
+  unattended: boolean | 'waits' = false,
+  mode = 'plan',
+  // A task a conversation handed out: what it is told in place of how to start (handedOutTaskNote).
+  handedOut: string | null = null,
+  document?: PromptDocument
+): string {
+  const briefing = document ?? { text: taskStartDocument(task, workspace, dependencies, previous, images, plan) }
+  const sections = [
+    briefing.path ? promptBriefNotice(briefing.path, briefing.text) : briefing.text,
     handedOut ?? (unattended
       ? `先阅读相关代码，${plan ? '按上面的计划' : '按任务要求'}实现。${unattended === 'waits' ? UNATTENDED_WAITS_NOTE : UNATTENDED_NOTE}`
       : mode === 'plan'
@@ -411,6 +430,21 @@ export function handedOutTaskNote(caller: string, plan: boolean): string {
   ].join('')
 }
 
+// The task and approved plan a squad leader hands out from; its role rules stay in the prompt.
+export function leaderStartDocument(
+  task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource'>,
+  workspace: Workspace,
+  dependencies: readonly Pick<Task, 'id' | 'title' | 'repos'>[],
+  previous: PreviousAttempt | null,
+  images: PromptImages,
+  plan: Pick<TaskPlan, 'markdown'> | null
+): string {
+  return [
+    agentPrompt(task, workspace, dependencies, previous, images),
+    plan ? `这是用户已经确认的计划，照它分工派活，不要再提交计划：\n<approved-plan>\n${plan.markdown.trim()}\n</approved-plan>` : null
+  ].filter((section) => section !== null).join('\n\n')
+}
+
 // A squad's leader starting on the task: the task and its folders as any agent gets them, the plan
 // the user approved as what it hands out, then its brief (squadLeaderPrompt). It implements nothing.
 export function leaderStartPrompt(
@@ -420,12 +454,13 @@ export function leaderStartPrompt(
   previous: PreviousAttempt | null,
   images: PromptImages,
   plan: Pick<TaskPlan, 'markdown'> | null,
-  brief: string
+  rules: string,
+  document?: PromptDocument
 ): string {
+  const briefing = document ?? { text: leaderStartDocument(task, workspace, dependencies, previous, images, plan) }
   return [
-    agentPrompt(task, workspace, dependencies, previous, images),
-    plan ? `这是用户已经确认的计划，照它分工派活，不要再提交计划：\n<approved-plan>\n${plan.markdown.trim()}\n</approved-plan>` : null,
-    brief
+    briefing.path ? promptBriefNotice(briefing.path, briefing.text) : briefing.text,
+    rules
   ].filter((section) => section !== null).join('\n\n')
 }
 
@@ -435,23 +470,38 @@ export function leaderStartPrompt(
 // unfinished dependencies: a squad's leader plans the work it then hands out.
 export type PlanBrief = { opening: string; settle: string }
 
-export function chatPlanPrompt(
+export function chatPlanDocument(
   task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource'>,
   workspace: RefineWorkspace,
   dependencies: readonly Dependency[],
   previous: PreviousAttempt | null = null,
-  images: PromptImages = NO_IMAGES,
-  brief: PlanBrief | null = null
+  images: PromptImages = NO_IMAGES
 ): string {
   const sections = [
-    brief?.opening ?? '这个任务依赖的任务还没完成，现在先一起规划，等它们完成后再执行。这次只读代码、讨论和规划，不要修改任何文件。',
     `任务：${task.title}`,
     `现在的详情：\n${task.details.trim() || '（还没有详情）'}`,
     imageSection(images.attached),
     sourceSection(task, images),
     codeSection(workspace),
     dependencyDetailsSection(workspace, dependencies),
-    previousSection(previous),
+    previousSection(previous)
+  ]
+  return sections.filter((section) => section !== null).join('\n\n')
+}
+
+export function chatPlanPrompt(
+  task: Pick<Task, 'title' | 'details' | 'source' | 'sourceSnapshot' | 'channelSource'>,
+  workspace: RefineWorkspace,
+  dependencies: readonly Dependency[],
+  previous: PreviousAttempt | null = null,
+  images: PromptImages = NO_IMAGES,
+  brief: PlanBrief | null = null,
+  document?: PromptDocument
+): string {
+  const briefing = document ?? { text: chatPlanDocument(task, workspace, dependencies, previous, images) }
+  const sections = [
+    brief?.opening ?? '这个任务依赖的任务还没完成，现在先一起规划，等它们完成后再执行。这次只读代码、讨论和规划，不要修改任何文件。',
+    briefing.path ? promptBriefNotice(briefing.path, briefing.text) : briefing.text,
     [
       '请这样进行：',
       '1. 先阅读相关代码，了解现状。',

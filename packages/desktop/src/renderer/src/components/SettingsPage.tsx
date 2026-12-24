@@ -82,7 +82,6 @@ import { useBackendLocationShown } from '../backend-location-state'
 import { SupportSettings } from './SupportSettings'
 import { ProjectConfigDialog, projectConfigSummary } from './ProjectConfigDialog'
 import { useOccludesBrowser } from '../browser-occlusion'
-import { UpdateSettings } from './UpdateNotice'
 import { SettingsUpdateCount } from './SettingsUpdateCount'
 import { PetSettings } from './PetSettings'
 import { AppearanceSettings } from './AppearanceSettings'
@@ -777,7 +776,6 @@ function AboutSettings() {
   return (
     <>
       <SettingsRow label={t('SettingsPage.desktopVersion')} control={() => <span className="mono">{version}</span>} />
-      <UpdateSettings />
       <SettingsRow label={t('SettingsPage.protocolVersion')} control={() => <span className="mono">{PROTOCOL_VERSION}</span>} />
       <SettingsRow
         label="Antumi core"
@@ -953,9 +951,9 @@ const SECTIONS: readonly Section[] = localized(() => ([
   {
     id: 'about',
     group: t('ChatFontPicker.other'),
-    title: t('AppUpdate.updates'),
+    title: t('SettingsPage.version'),
     description: t('SettingsPage.versionsUpdatesConnectionAndGit'),
-    keywords: ['about', '关于', t('SettingsPage.version'), t('AppUpdate.checkNow'), t('AppUpdate.automatic'), t('AppUpdate.prerelease'), t('SettingsPage.protocol'), t('SettingsPage.connection'), 'core', 'git', t('SettingsPage.environment')],
+    keywords: ['about', '关于', t('SettingsPage.version'), t('SettingsPage.protocol'), t('SettingsPage.connection'), 'core', 'git', t('SettingsPage.environment')],
     Icon: ArrowUpIcon,
     Body: AboutSettings
   }

@@ -49,7 +49,6 @@ import { PluginCommandNotice } from './components/PluginCommandNotice'
 import { TaskLaunchDialog } from './components/TaskLaunchDialog'
 import { usePreferences } from './preferences'
 import { usePortPolling } from './port-state'
-import { useUpdateFeed } from './update-state'
 import { useMaintenancePolling } from './maintenance-updates'
 import { ReleaseNotesDialog } from './components/ReleaseNotesDialog'
 import { useBackendLocationFeed } from './backend-location-state'
@@ -74,7 +73,6 @@ export function App() {
   // projectName reads them outside React, as t reads the language.
   usePreferences((state) => state.projectNames)
   usePortPolling()
-  useUpdateFeed()
   useMaintenancePolling()
   useBackendLocationFeed()
   useStaleDaemonFeed()

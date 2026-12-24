@@ -1,5 +1,6 @@
 import { SQUAD_TOOL_NAMES, type Squad, type SquadMember, type SquadWork, type Task } from '@antumi/protocol'
 import type { PlanBrief } from './agent-prompt'
+import { promptBriefNotice, type PromptDocument } from './prompt-brief'
 
 const rosterLines = (squad: Squad) => squad.members.map((member) => `${member.id} · ${member.name} · ${member.agent} · ${member.id === squad.leaderId ? '队长' : member.capability} · ${member.role}`)
 
@@ -42,34 +43,23 @@ export function squadLeaderPrompt(squad: Squad): string {
   ].join('\n')
 }
 
-// Keep each dispatched prompt bounded. The full task brief (including an approved plan) is written
-// once to a readable file by the squad service; members get the opening excerpt and heading index.
-export const SQUAD_CONTEXT_INLINE_LIMIT = 3200
-
-export function compactSquadContext(context: string, limit = SQUAD_CONTEXT_INLINE_LIMIT): { text: string; compacted: boolean } {
-  if (context.length <= limit) return { text: context, compacted: false }
-  const lines = context.split('\n')
-  let headings = ''
-  for (const line of lines) {
-    const trimmed = line.trim()
-    if (!/^#{1,6}\s/.test(trimmed)) continue
-    const row = `${trimmed.slice(0, 160)}\n`
-    if (headings.length + row.length > Math.floor(limit * 0.35)) break
-    headings += row
-  }
-  const marker = '\n\n…（共享上下文过长，已省略其余原文；完整内容见任务上下文文件，请按需查阅相关章节）'
-  const headingBlock = headings ? `\n\n【文档标题索引】\n${headings.trimEnd()}` : ''
-  const budget = Math.max(400, limit - headingBlock.length - marker.length)
-  return {
-    text: `${context.slice(0, budget).trimEnd()}${headingBlock}${marker}`,
-    compacted: true
-  }
+// The work a member is dispatched with: the instruction and the shared task context are one
+// document, so a long instruction is bounded the same way as a long context.
+export function squadMemberBrief(work: SquadWork, context: string): string {
+  return [
+    '# 团队工作说明书',
+    '## 工作指令',
+    work.instruction.trim(),
+    '## 任务上下文',
+    context.trim()
+  ].join('\n\n')
 }
 
-export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWork, context: string, briefPath?: string): string {
-  const contextBlock = briefPath
-    ? `任务上下文：\n共享任务上下文较长，完整原文已保存为只读文件：\n${briefPath}\n\n先按需阅读与当前工作相关的章节，不要一次通读或复述全文。下面是开头摘要与标题索引：\n${context}`
-    : `任务上下文：\n${context}`
+export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWork, brief: PromptDocument | string): string {
+  const document = typeof brief === 'string' ? { text: brief } : brief
+  const briefBlock = document.path
+    ? `任务说明书：\n${promptBriefNotice(document.path, document.text)}`
+    : `任务说明书：\n${document.text}`
   return [
     `你是团队成员「${member.name}」。职责：${member.role || member.name}。`,
     `这次工作能力：${work.capability === 'develop' ? '开发，可以按用户设定的权限修改代码和运行验证' : '只读，只分析和审查，不能修改文件或运行会写入文件的命令'}。`,
@@ -77,6 +67,6 @@ export function squadMemberPrompt(task: Task, member: SquadMember, work: SquadWo
     '每个仓库分别使用任务 worktree；先阅读附加项目的 AGENTS.md、CLAUDE.md 等指令，在对应目录执行 Git、构建和测试。',
     '先拿到验证结果再结束回合。回合结束后系统会收尾成员会话，仍在运行的后台命令会随会话停止。',
     '完成后在最终回复中说明改动、验证结果和阻碍，系统会交给队长。需要权限或信息时使用正常的审批与提问机制。',
-    `工作指令：\n${work.instruction}`, contextBlock
+    briefBlock
   ].join('\n\n')
 }

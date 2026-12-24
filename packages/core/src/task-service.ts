@@ -56,7 +56,8 @@ import {
   type TaskStatus,
   type UnattendedMode
 } from '@antumi/protocol'
-import { agentPrompt, chatPlanPrompt, chatStartPrompt, leaderStartPrompt, type PlanBrief, type PreviousAttempt, type PromptImages } from './agent-prompt'
+import { agentPrompt, chatPlanDocument, chatPlanPrompt, chatStartPrompt, leaderStartDocument, leaderStartPrompt, taskStartDocument, type PlanBrief, type PreviousAttempt, type PromptImages } from './agent-prompt'
+import { compactPromptDocument, type PromptDocument } from './prompt-brief'
 import type { AgentRunStore } from './agent-run-store'
 import type { AttachmentStore } from './attachment-store'
 import type { ConversationService, HandoffChoice, ModelChoice, TaskChatLaunch } from './conversation-service'
@@ -82,7 +83,7 @@ export type BranchNamer = (agent: AgentKind, title: string, modelProvider: strin
 const SLUG_WAIT_MS = 10_000
 
 // What a task needs of its chat.
-export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook'>>
+export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook' | 'writePromptBrief' | 'deletePromptBriefs'>>
 
 export type TaskProfiles = { saved(id: string): AgentProfile | null; heldMode(profile: AgentProfile): Promise<ChatPermissionMode | null> }
 const PROFILE_UNFIT: Record<TaskProfileBlocker, string> = {
@@ -896,11 +897,13 @@ export class TaskService {
       const imageIds = this.chatImageIds(task, images.prompt)
       if (startKind(dependencies) === 'plan') {
         const workspace = await prepareRefineWorkspace(task, dependencies, await this.taskRoot(task))
+        const previous = this.previousAttempt(task)
+        const brief = await this.promptDocument(task.id, 'plan', chatPlanDocument(task, workspace, dependencies, previous, images.prompt))
         const { conversation, handoff } = await this.startTaskChat(task, agent, {
           cwd: workspace.cwd, extraDirs: workspace.dirs.filter((dir) => dir !== workspace.cwd && !workspace.references.has(dir)), referenceDirs: [...workspace.references], planOnly: true, session: 'new',
-          readable: images.readable, allowBypass: bypassable || allowBypass, ...launch, permissionMode, profile: as
+          readable: brief.path ? [...images.readable, brief.path] : images.readable, allowBypass: bypassable || allowBypass, ...launch, permissionMode, profile: as
         }, initial)
-        await this.sendInitial(task, conversation.id, chatPlanPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt), imageIds, handoff)
+        await this.sendInitial(task, conversation.id, chatPlanPrompt(task, workspace, dependencies, previous, images.prompt, null, brief), imageIds, handoff)
         return this.changed(this.get(task.id))
       }
       const setups = await this.trustedSetups(task)
@@ -946,13 +949,22 @@ export class TaskService {
         }
         checkDependenciesNow()
       }
+      const previous = this.previousAttempt(task)
+      const document = coordinator
+        ? leaderStartDocument(task, workspace, dependencies, previous, images.prompt, task.plan)
+        : taskStartDocument(task, workspace, dependencies, previous, images.prompt, task.plan)
+      const brief = await this.promptDocument(task.id, coordinator ? 'leader' : 'task', document)
+      const prompt = coordinator
+        ? leaderStartPrompt(task, workspace, dependencies, previous, images.prompt, task.plan, coordinator, brief)
+        : chatStartPrompt(task, workspace, dependencies, previous, images.prompt, task.plan, waits ? 'waits' : unattended !== undefined, permissionMode, unattended ? null : this.handedOut?.note(task) ?? null, brief)
       const started = await this.startTaskChat(task, agent, {
-        cwd: workspace.cwd, extraDirs: workspace.extraDirs, referenceDirs: workspace.referenceDirs, planOnly: false, session: coordinator && resume ? 'resume' : 'new', readable: images.readable,
+        cwd: workspace.cwd, extraDirs: workspace.extraDirs, referenceDirs: workspace.referenceDirs, planOnly: false, session: coordinator && resume ? 'resume' : 'new',
+        readable: brief.path ? [...images.readable, brief.path] : images.readable,
         allowBypass: waits ? false : going === 'bypass' || bypassable || allowBypass, ...launch,
         permissionMode: chatMode, workspaceReadOnly: Boolean(coordinator), readOnlyByInstruction: Boolean(coordinator), profile: as,
         // A leader going on from its planning reads its brief first, in a handoff if it moved.
         deferOpening: Boolean(coordinator && (resume || initial)),
-        ...(coordinator && resume ? { opening: { text: leaderStartPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan, coordinator), imageIds } } : {})
+        ...(coordinator && resume ? { opening: { text: prompt, imageIds } } : {})
       }, initial, automatic, prepareAdoptedWorkspace, canLaunch).catch((error: unknown) => {
         if (error === openingCancelled) return null
         throw error
@@ -978,10 +990,8 @@ export class TaskService {
         if (this.settingUp.get(task.id) === setupEntry) this.settingUp.delete(task.id)
       }
       if (!shouldDeliver()) return this.changed(this.get(task.id))
-      const prompt = deferredOpening?.text ?? (coordinator
-        ? leaderStartPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan, coordinator)
-        : chatStartPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan, waits ? 'waits' : unattended !== undefined, permissionMode, unattended ? null : this.handedOut?.note(task) ?? null))
-      const sent = await this.sendInitial(task, conversation.id, [prompt, projectNote(setups, failures)].filter(Boolean).join('\n\n'), deferredOpening?.imageIds ?? imageIds, handoff, automatic, shouldDeliver, hooks?.deliveryRef)
+      const firstMessage = deferredOpening?.text ?? prompt
+      const sent = await this.sendInitial(task, conversation.id, [firstMessage, projectNote(setups, failures)].filter(Boolean).join('\n\n'), deferredOpening?.imageIds ?? imageIds, handoff, automatic, shouldDeliver, hooks?.deliveryRef)
       if (sent) hooks?.onInitialSent?.()
       return this.changed(this.get(task.id))
     })
@@ -1266,12 +1276,14 @@ export class TaskService {
       const dependencies = this.dependenciesOf(task)
       const images = await this.images(task)
       const workspace = await prepareRefineWorkspace(task, dependencies, await this.taskRoot(task))
+      const previous = this.previousAttempt(task)
+      const document = await this.promptDocument(task.id, 'plan', chatPlanDocument(task, workspace, dependencies, previous, images.prompt))
       const { conversation, handoff } = await this.startTaskChat(task, agent, {
         cwd: workspace.cwd, extraDirs: workspace.dirs.filter((dir) => dir !== workspace.cwd && !workspace.references.has(dir)), referenceDirs: [...workspace.references], planOnly: true, session: 'new',
-        readable: images.readable, allowBypass: false, permissionMode: 'plan', ...choice, profile, ...(profile?.modelProvider ? { modelProvider: profile.modelProvider } : {})
+        readable: document.path ? [...images.readable, document.path] : images.readable, allowBypass: false, permissionMode: 'plan', ...choice, profile, ...(profile?.modelProvider ? { modelProvider: profile.modelProvider } : {})
       }, initial)
       onStarted?.()
-      const prompt = chatPlanPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, brief)
+      const prompt = chatPlanPrompt(task, workspace, dependencies, previous, images.prompt, brief, document)
       const imageIds = this.chatImageIds(task, images.prompt)
       if (handoff) await this.sendInitial(task, conversation.id, prompt, imageIds, handoff)
       else await chats.send(conversation.id, prompt, imageIds)
@@ -1311,13 +1323,19 @@ export class TaskService {
         this.store.update(task.id, { repos: workspace.repos })
         const images = await this.images(task)
         const imageIds = this.chatImageIds(task, images.prompt)
-        const prompt = opening && leaderStartPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan, opening.coordinator)
         const agent = initial ? task.agent ?? conversation.agent : conversation.agent
         const handoffPath = opening?.handoffPath
+        let readable = handoffPath ? [...images.readable, handoffPath] : images.readable
+        let prompt: string | undefined
+        if (opening) {
+          const document = await this.promptDocument(task.id, 'leader', leaderStartDocument(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan))
+          prompt = leaderStartPrompt(task, workspace, dependencies, this.previousAttempt(task), images.prompt, task.plan, opening.coordinator, document)
+          if (document.path) readable = [...readable, document.path]
+        }
         if (!canLaunch()) return this.changed(this.get(id))
         const started = await this.startTaskChat(task, agent, {
           cwd: workspace.cwd, extraDirs: workspace.extraDirs, referenceDirs: workspace.referenceDirs, planOnly: false,
-          readable: handoffPath ? [...images.readable, handoffPath] : images.readable,
+          readable,
           // In its run's mode, by its brief alone; with no run to go by, fenced as it always was.
           workspaceReadOnly: true, readOnlyByInstruction: Boolean(leader), session: 'resume', allowBypass: false,
           ...(initial ? { ...task.launch, permissionMode: agentDescriptor(agent).readOnlyMode } : {}),
@@ -1376,6 +1394,15 @@ export class TaskService {
     return this.chats
   }
 
+  // Long task documents go to a read-only file outside the worktree; the prompt keeps a digest.
+  private async promptDocument(taskId: string, kind: string, document: string): Promise<PromptDocument> {
+    const digest = compactPromptDocument(document)
+    if (!digest.compacted) return { text: document }
+    const write = this.chats?.writePromptBrief
+    if (!write) return { text: document }
+    return { text: digest.text, path: await write(taskId, kind, document) }
+  }
+
   // One start at a time per task.
   private async launchChat<T>(task: Task, run: () => Promise<T>): Promise<T> {
     if (this.launching.has(task.id)) {
@@ -1411,6 +1438,7 @@ export class TaskService {
       await this.squads?.remove(task.id)
       if (keepConversation) await this.chats?.stopForTask(task.id)
       else await this.chats?.deleteForTask(task.id)
+      await this.chats?.deletePromptBriefs?.(task.id)
       // Worktrees are left on disk: they may hold the only copy of the agent's work.
       if (!keepConversation) await this.removePlanning(task.id)
       this.store.delete(task.id, keepConversation ? this.investigationTasks?.transfer(task, false) : null)

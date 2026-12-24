@@ -3167,14 +3167,14 @@ const other = { ...computer, key: otherKey, name: 'Other' }
     const mocks = {
       'expo-status-bar': 'StatusBar', 'react-native-safe-area-context': 'SafeAreaProvider',
       'react-native-keyboard-controller': 'KeyboardProvider', 'lucide-react-native': 'Fingerprint',
-      './components/quota': 'QuotaScreen', './components/ui': 'Button', './components/apk-update-sheet': 'ApkUpdateSheet', './screens/ChatScreen': 'ChatScreen',
+      './components/quota': 'QuotaScreen', './components/ui': 'Button', './screens/ChatScreen': 'ChatScreen',
       './native-navigation': 'NativeNavigator',
       './screens/ComputersScreen': 'ComputersScreen', './screens/ConversationsScreen': 'ConversationsScreen',
       './screens/DelegationsScreen': 'DelegationsScreen', './screens/HandoffScreen': 'HandoffScreen', './screens/NewConversationScreen': 'NewConversationScreen',
       './screens/PairScreen': 'PairScreen', './screens/RoutineScreen': 'RoutineScreen', './screens/SettingsScreen': 'SettingsScreen',
       './screens/NewTaskScreen': 'NewTaskScreen', './screens/TaskScreen': 'TaskScreen', './screens/TasksScreen': 'TasksScreen',
       './screens/SshScreen': 'SshScreen', './screens/SshPairScreen': 'SshPairScreen', './screens/SshKeysScreen': 'SshKeysScreen',
-      'expo-local-authentication': 'authenticateAsync', './status-bar': 'restoreStatusBar', './updates': 'checkDaily'
+      'expo-local-authentication': 'authenticateAsync', './status-bar': 'restoreStatusBar'
     }
     for (const [path, name] of Object.entries(mocks)) vi.doMock(path, () => ({ [name]: () => null }))
     vi.doMock('./theme', () => ({ useTheme: () => ({}) }))

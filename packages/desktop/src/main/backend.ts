@@ -8,15 +8,12 @@ import {
   backendToStart,
   daemonBuildState,
   daemonToStart,
-  installBlockers as installBlockersAt,
   probeCore,
   readCoreEndpoint,
   runningCore,
-  stopBackendForInstall as stopBackendForInstallAt,
   stopStaleDaemon as stopStaleDaemonAt,
   type BackendStop,
-  type DaemonBuildState,
-  type InstallBlocker
+  type DaemonBuildState
 } from '@antumi/protocol/node'
 import { loginShellPath } from './login-shell-path'
 
@@ -32,7 +29,7 @@ const endpointKey = (endpoint: CoreEndpoint): string => `${endpoint.pid}:${endpo
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export type { BackendStop, DaemonBuildState, InstallBlocker }
+export type { BackendStop, DaemonBuildState }
 
 // Local daemons are this app's own binary, and only on a packaged macOS app: Linux AppImage mounts
 // a new /tmp/.mount_XXXX each launch, so last time's daemon would never match. WSL and SSH compare
@@ -46,10 +43,6 @@ function identityCheck(): boolean {
 }
 
 // The rules themselves are in backend-lifecycle, which a backend inside WSL runs too.
-export function stopBackendForInstall(confirmed?: readonly string[]): Promise<BackendStop> {
-  return serialized(() => stopBackendForInstallAt(app.getVersion(), undefined, confirmed))
-}
-
 export function readDaemonBuild(): Promise<DaemonBuildState> {
   if (!identityCheck()) return Promise.resolve({ stale: false, version: null, pid: null, executable: null, bundle: null, busy: false, blockers: [] })
   return daemonBuildState(app.getVersion(), undefined, localRule())
@@ -66,11 +59,6 @@ export function replaceStaleDaemon(confirmed?: readonly string[]): Promise<Backe
     if (names.length) await launch(names)
     return stop
   })
-}
-
-// The sessions an install would stop, named before anything stops.
-export function installBlockers(): Promise<InstallBlocker[] | null> {
-  return installBlockersAt()
 }
 
 async function launch(names: ('daemon' | 'core')[]): Promise<ChildProcess | null> {

@@ -338,18 +338,6 @@ async function retireForInstall(home?: string): Promise<DaemonResult<'retire'> |
   return daemonSchemas.retire.result.safeParse(await daemonCall('retire', home, {})).data
 }
 
-// The sessions an install would stop, asked without retiring anything, so an app can name them
-// before it starts. Null when the daemon does not answer: the install itself then decides.
-export async function installBlockers(home?: string): Promise<InstallBlocker[] | null> {
-  const presence = await daemonPresence(home)
-  if (presence === 'gone') return []
-  if (presence === 'unknown') return null
-  const listed = daemonSchemas.list.result.safeParse(await daemonCall('list', home, {}))
-  if (!listed.success) return null
-  return listed.data.sessions.filter((session) => session.exitCode === null)
-    .map(({ sessionId, agent }) => (agent ? { sessionId, agent } : { sessionId }))
-}
-
 // Each poll asks for an atomic retire: when the last session goes, the daemon refuses new spawns.
 // A newly arrived session belongs to the next confirmation, even if it has the same display name.
 async function stopConfirmedSessions(home: string | undefined, confirmed: readonly string[], answer: DaemonResult<'retire'>) {
@@ -369,28 +357,6 @@ async function stopConfirmedSessions(home: string | undefined, confirmed: readon
     } while (true)
   }
   return answer
-}
-
-// Before replacing the installed binaries, wait for the local daemon and core to exit.
-// An automatic install has no confirmed sessions and only asks an idle daemon to leave.
-export async function stopBackendForInstall(version: string, home?: string, confirmed?: readonly string[]): Promise<BackendStop> {
-  const presence = await daemonPresence(home)
-  if (presence === 'unknown') return { stopped: false, blockers: null, process: 'daemon' }
-  if (presence === 'there') {
-    const info = await daemonCall('info', home, {})
-    let answer = await retireForInstall(home)
-    if (answer && !answer.retired && confirmed?.length) answer = await stopConfirmedSessions(home, confirmed, answer)
-    if (!answer) return { stopped: false, blockers: null, process: 'daemon' }
-    if (!answer.retired) return { stopped: false, blockers: answer.blockers ?? [] }
-    const pid = typeof info?.pid === 'number' ? info.pid : null
-    const gone = pid === null ? await daemonGone(home) : await exited(pid)
-    if (!gone) return { stopped: false, blockers: null, process: 'daemon' }
-  }
-  const core = await readCoreEndpoint(home)
-  if (core && isProcessAlive(core.pid) && (!(await reachable(core.port)) || !(await retireCore(core, version)))) {
-    return { stopped: false, blockers: null, process: 'core' }
-  }
-  return { stopped: true }
 }
 
 async function daemonGone(home?: string): Promise<boolean> {

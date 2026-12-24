@@ -1455,15 +1455,19 @@ export class ConversationService {
     } finally { this.configurationChanges.delete(id) }
   }
 
-  // One shared task brief per task, written outside the worktree so read-only members can read it
-  // without dirtying the repo. The caller also includes this path in the member's readable set.
-  async writeSquadBrief(taskId: string, content: string): Promise<string> {
-    const directory = path.join(this.sessionsRoot, 'squad-briefs', taskId)
+  // One prompt brief per task, written outside the worktree so read-only members can read it
+  // without dirtying the repo. The caller also includes this path in the agent's readable set.
+  async writePromptBrief(taskId: string, kind: string, content: string): Promise<string> {
+    const directory = path.join(this.sessionsRoot, 'prompt-briefs', taskId)
     await mkdir(directory, { recursive: true, mode: 0o700 })
     const key = createHash('sha256').update(content).digest('hex').slice(0, 16)
-    const file = path.join(directory, `context-${key}.md`)
+    const file = path.join(directory, `${kind}-${key}.md`)
     await writeFile(file, content, { mode: 0o600 })
     return file
+  }
+
+  async deletePromptBriefs(taskId: string): Promise<void> {
+    await rm(path.join(this.sessionsRoot, 'prompt-briefs', taskId), { recursive: true, force: true })
   }
 
   publishTaskConversation(id: string): void { this.changed(this.get(id)) }

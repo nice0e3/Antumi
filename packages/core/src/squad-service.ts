@@ -7,11 +7,12 @@ import { midTurn } from './delegation-delivery-service'
 import type { TaskService } from './task-service'
 import { Rejection } from './rejection'
 import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
-import { compactSquadContext, squadLeaderPrompt, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
+import { compactPromptDocument } from './prompt-brief'
+import { squadLeaderPrompt, squadMemberBrief, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
 import { SquadStore } from './squad-store'
 
 type Events = { squad: (squad: Squad) => void; run: (run: SquadRun) => void; deferSubmit?: (taskId: string) => boolean; workFailed?: (notice: WorkFailureNotice) => void }
-type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass' | 'writeSquadBrief'>
+type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass' | 'writePromptBrief'>
 const failure = (error: unknown) => error instanceof Rejection ? error.reason : error instanceof Error ? error.message : String(error)
 const refOf = (work: SquadWork) => `squad:${work.id}`
 const openingRef = (runId: string) => `squad-opening:${runId}`
@@ -759,16 +760,18 @@ export class SquadService {
     }
   }
 
-  // Shared task context can contain the full approved plan (sometimes many thousands of characters).
-  // Inline only a bounded digest; the full text lives in one read-only file per task that members can
-  // read on demand. That keeps every dispatched member prompt small without losing any requirement.
+  // The work instruction and the shared task context (including the full approved plan) can run to
+  // many thousands of characters. Inline only a bounded digest; the full document lives in one
+  // read-only file per task that members can read on demand. That keeps every dispatched member
+  // prompt small without losing any requirement.
   private async memberPrompt(task: Task, member: Member, work: SquadWork): Promise<{ text: string; readable: string[] }> {
     const context = await this.tasks.squadContext(task.id)
-    const digest = compactSquadContext(context.text)
-    if (!digest.compacted) return { text: squadMemberPrompt(task, member, work, digest.text), readable: context.readable }
-    const briefPath = await this.chats.writeSquadBrief(task.id, context.text)
+    const document = squadMemberBrief(work, context.text)
+    const digest = compactPromptDocument(document)
+    if (!digest.compacted) return { text: squadMemberPrompt(task, member, work, { text: document }), readable: context.readable }
+    const briefPath = await this.chats.writePromptBrief(task.id, 'member', document)
     return {
-      text: squadMemberPrompt(task, member, work, digest.text, briefPath),
+      text: squadMemberPrompt(task, member, work, { text: digest.text, path: briefPath }),
       readable: [...context.readable, briefPath]
     }
   }

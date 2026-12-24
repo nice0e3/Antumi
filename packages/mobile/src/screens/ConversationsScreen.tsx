@@ -10,7 +10,6 @@ import { ConversationRow, MoreRow } from '../components/conversation-row'
 import { ConversationSwipe, type SwipeAction } from '../components/conversation-swipe'
 import { ProjectFilter } from '../components/project-filter'
 import { Sheet } from '../components/sheet'
-import { UpdateBanner } from '../components/update-banner'
 import { TabScreen } from '../components/tab-screen'
 import { ActionToast, Button, EmptyState, IconButton, ListGroup, tap } from '../components/ui'
 import { NEEDS_YOU_HEIGHT, NeedsYouBar, useWaitingConversations } from '../components/waiting'
@@ -177,7 +176,6 @@ export function ConversationsScreen() {
           <Button icon={Trash2} label={t('deleteConversation')} kind="danger" disabled={busy} onPress={() => remove(selected)} />
         </Sheet>
       ) : null}
-      <UpdateBanner />
       {searchOpen ? (
         <View style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Search size={18} color={theme.text3} />

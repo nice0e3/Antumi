@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { QrCode, Settings, Terminal } from 'lucide-react-native'
 import { ComputerList, openPairedComputer } from '../components/computers'
-import { UpdateBanner } from '../components/update-banner'
 import { Button, EmptyState, IconButton, Screen } from '../components/ui'
 import { t } from '../i18n'
 import { push, reset } from '../navigation'
@@ -33,7 +32,6 @@ export function ComputersScreen() {
   }
   return (
     <Screen large title={t('computers')} actions={settingsButton}>
-      <UpdateBanner />
       <ComputerList onPair={() => push({ name: 'pair' })} onPick={(computer) => {
         if (openPairedComputer(computer)) reset({ name: 'conversations' })
       }} />

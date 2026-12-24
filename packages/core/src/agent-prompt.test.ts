@@ -1,7 +1,7 @@
 import { relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@antumi/protocol'
-import { agentCallsNote, askCallerNote, callerQuestionsNote, coordinatorNote, handedOutNote, handedOutTaskNote, agentPrompt, chatPlanPrompt, chatStartPrompt, knowledgeBaseNote, startNote, teamCallsNote, withoutStartNote } from './agent-prompt'
+import { agentCallsNote, askCallerNote, callerQuestionsNote, coordinatorNote, handedOutNote, handedOutTaskNote, agentPrompt, chatPlanPrompt, chatStartPrompt, knowledgeBaseNote, leaderStartPrompt, startNote, teamCallsNote, withoutStartNote } from './agent-prompt'
 import { memoryNote } from './agent-memory-note'
 import { PLAN_NOTE } from './plan-replies'
 import { MEMORY_NOTE_TOOL } from '@antumi/protocol'
@@ -331,5 +331,38 @@ describe('chatPlanPrompt for a task waiting on others', () => {
     expect(prompt).toContain('计'.repeat(2_500))
     expect(prompt).toContain('（在聊天里定下的计划）\n1. 先做 A')
     expect(prompt).not.toContain('read_task_details')
+  })
+})
+
+describe('long prompt documents', () => {
+  const task = { title: 'Use token API', details: '接入 TokenService', source: null, sourceSnapshot: null }
+
+  it('points a task start at its brief file instead of repeating the document', () => {
+    const prompt = chatStartPrompt(task, workspace, [], null, undefined, null, false, 'acceptEdits', null, {
+      text: 'Use token API（摘要）', path: '/sessions/prompt-briefs/t1/task-1234.md'
+    })
+    expect(prompt).toContain('/sessions/prompt-briefs/t1/task-1234.md')
+    expect(prompt).toContain('开始前请先读取该文件')
+    expect(prompt).toContain('开头摘要与标题索引：\nUse token API（摘要）')
+    expect(prompt).not.toContain('接入 TokenService')
+    expect(prompt).toContain('直接开始实现')
+  })
+
+  it('keeps a leader\'s rules inline and points it at the task brief file', () => {
+    const prompt = leaderStartPrompt(task, workspace, [], null, { attached: [], source: [] }, null, '队长规则', {
+      text: 'Use token API（摘要）', path: '/sessions/prompt-briefs/t1/leader-1234.md'
+    })
+    expect(prompt).toContain('/sessions/prompt-briefs/t1/leader-1234.md')
+    expect(prompt).toContain('队长规则')
+    expect(prompt).not.toContain('接入 TokenService')
+  })
+
+  it('points a plan at its brief file', () => {
+    const prompt = chatPlanPrompt(task, refining(), [], null, undefined, null, {
+      text: 'Use token API（摘要）', path: '/sessions/prompt-briefs/t1/plan-1234.md'
+    })
+    expect(prompt).toContain('/sessions/prompt-briefs/t1/plan-1234.md')
+    expect(prompt).toContain('请这样进行')
+    expect(prompt).not.toContain('接入 TokenService')
   })
 })
