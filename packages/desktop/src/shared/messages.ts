@@ -15431,7 +15431,7 @@ export const MESSAGES = {
   "BranchHolder.cleanAndSwitch": {"zh": "清理那个 worktree 并切换", "en": "Clean up that worktree and switch"},
   "ClaudeAutoCompactSettings.runtime": {"zh": "运行设置", "en": "Runtime settings"},
   "ClaudeAutoCompactSettings.window": {"zh": "自动压缩窗口", "en": "Auto-compaction window"},
-  "ClaudeAutoCompactSettings.description": {"zh": "留空沿用 Claude Code 设置。填写后为使用本机配置的会话指定压缩窗口，优先于 Claude Code 保存的窗口，在下次启动进程时生效。", "en": "Leave blank to use Claude Code’s settings. A custom window takes precedence over Claude Code’s saved window for conversations using the local configuration, starting with the next process launch."},
+  "ClaudeAutoCompactSettings.description": {"zh": "留空使用 Antumi 为长任务设置的默认 20 万 tokens 窗口，避免上下文超过网关实际上限。填写后覆盖默认值，在下次启动进程时生效。", "en": "Leave blank to use Antumi’s 200,000-token long-task default so a long run does not outgrow the gateway’s real limit. Enter a value to override it, starting with the next process launch."},
   "WorktreeCleanSettings.cleanUpUnusedWorktrees": {"zh": "自动清理用不上的 worktree", "en": "Clean up unused worktrees automatically"},
   "WorktreeCleanSettings.description": {"zh": "已归档、已删除的会话和已删除任务的 worktree，到期后自动清理。有未提交的改动、只在那里的提交，或你自己放的被忽略文件时会保留。分支始终保留。", "en": "Worktrees of archived or deleted conversations and of deleted tasks are cleaned up once due. One with uncommitted changes, commits found nowhere else, or ignored files of your own is kept. Branches always stay."},
   "WorktreeCleanSettings.after": {"zh": "清理时间", "en": "Clean up after"},

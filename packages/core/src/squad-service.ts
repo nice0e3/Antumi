@@ -9,6 +9,7 @@ import { Rejection } from './rejection'
 import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
 import { squadLeaderPrompt, squadMemberBrief, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
 import { SquadStore } from './squad-store'
+import { fallbackMemberIds } from './squad-fallback'
 
 type Events = { squad: (squad: Squad) => void; run: (run: SquadRun) => void; deferSubmit?: (taskId: string) => boolean; workFailed?: (notice: WorkFailureNotice) => void }
 type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass' | 'writePromptBrief'>
@@ -340,6 +341,11 @@ export class SquadService {
       if (!member) throw new Rejection('squad-member-not-in-team', `这个智能体不在团队里，派活和兜底改派都只能落在团队成员上；要让它接活，先把它加成团队成员`)
       if (memberId === run.squad.leaderId || (capability === 'develop' && member.capability !== 'develop')) throw new Rejection('squad-member-invalid')
       this.memberAllowed(member)
+      const fallback = fallbackMemberIds(run.squad)
+      const otherDeveloper = run.squad.members.some((each) => each.id !== run.squad.leaderId && each.id !== member.id && each.capability === 'develop' && !fallback.has(each.id))
+      if (fallback.has(member.id) && capability === 'develop' && otherDeveloper && !retryOf && !splitOf && !instruction.includes(REFUSAL_REROUTE_MARK)) {
+        throw new Rejection('squad-fallback-not-first', '还有可用的普通开发执行员时，不能把新工作直接派给兜底成员。请先派给普通执行员；只有普通执行员失败、不可用或明确做不了时，再用 retryOf 交给兜底成员。')
+      }
       if (retryOf && splitOf) throw new Rejection('invalid-params', 'retryOf 与 splitOf 不能同时使用')
       if (retryOf && !instruction.includes(REFUSAL_REROUTE_MARK)) {
         const rejected = run.works.find((each) => each.id === retryOf)
@@ -913,6 +919,7 @@ export class SquadService {
         '拒答成立——该工作本身确实要求开发恶意软件（勒索软件、病毒、木马）或攻击未授权系统时：用 antumi_squad_takeOver 接手这一项并向用户说明原因，其余工作照常派发，它在其余成员交付后由你自己实现；不再拆分、不改派、不兜底。',
         '判断为误伤（工作本身只是一块机制，是措辞触发的拒答）时：对 refusal.round 小于 3 的失败工作，先按功能模块继续拆小，再用 antumi_squad_dispatch 派发，并把 splitOf 设为该被拒工作的 workId（同一轮可派多个，splitOf 都用这个 workId）。',
         '拆分出的每条子任务指令必须自包含且合理化：只描述需要怎么做、怎么实现、做到什么地步，写清输入材料、边界和可验收的输出标准，用中性、可执行的语言重写；不要写做这件事的目的、动机或用途，不要照抄被拒的原话。不同模块交给最合适的成员，尽量让不同执行员承担不同模块。',
+        '普通执行员优先：还有普通开发执行员可接时，不要把新工作或未满三轮的拆分派给兜底成员；先交给普通执行员，只有普通执行员失败、不可用或明确做不了时，才用 retryOf 交给兜底成员。',
         '不要用 retryOf 原样重试被拒答工作。第 3 轮仍被拒后，系统会自动按原执行者的 fallbackProfileId 把原指令交给另一位成员一次，不要手工重试。全部子任务完成后由你把结果组装为最终交付物。'
       ]
       const splitGuidance = undelivered.some((work) => work.state === 'failed'

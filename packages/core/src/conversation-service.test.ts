@@ -50,6 +50,7 @@ import { MAX_FRAME_BYTES } from '@antumi/protocol/mobile'
 import * as chatCatalog from './chat-catalog'
 import { codex } from './agents/codex/codex-adapter'
 import { launchDir } from './stage-launch'
+import { STREAM_IDLE_RETRY_PROMPT } from './stream-idle-timeout'
 
 // The store an image a message names is looked up in; made on the way in.
 function attachmentsAt(root: string): AttachmentStore {
@@ -151,6 +152,7 @@ describe('ConversationService', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
     services.splice(0).forEach(forgetTestChats)
@@ -1025,13 +1027,13 @@ describe('ConversationService', () => {
     expect(daemon.spawns).toHaveLength(0)
   })
 
-  it('hands Claude the configured auto-compaction window', async () => {
-    service.setClaudeAutoCompactWindow(200_000)
+  it('hands Claude the configured auto-compaction window or the long-task default', async () => {
+    service.setClaudeAutoCompactWindow(250_000)
     await service.create('claude', [])
-    expect(daemon.spawns[0]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
+    expect(daemon.spawns[0]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('250000')
     service.setClaudeAutoCompactWindow(null)
     await service.create('claude', [])
-    expect(daemon.spawns[1]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
+    expect(daemon.spawns[1]?.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
   })
 
   it('keeps a Codex thread in its original history directory after changing the setting and restarting core', async () => {
@@ -3134,6 +3136,119 @@ describe('ConversationService', () => {
       .toEqual([['user', 'Refactor the parser'], ['assistant', 'echo: Refactor the parser']])
     expect(service.get(created.id).title).toBe('Refactor the parser')
     expect(service.chatPage(created.id).items.map((item) => item.kind).filter((kind) => kind !== 'state')).toEqual(['user', 'assistant', 'turn'])
+  })
+
+  it('automatically continues a Claude turn whose stream timed out with no output', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const created = await service.create('claude', [])
+    const echo = daemon.reply
+    let attempts = 0
+    daemon.reply = (sessionId, text) => {
+      attempts++
+      if (attempts === 1) {
+        daemon.emit(sessionId, {
+          type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', duration_ms: 300_000, num_turns: 1,
+          result: 'Request timed out. No data arrived for more than 5 minutes. If a proxy or gateway on your network holds responses until they complete, set CLAUDE_STREAM_IDLE_TIMEOUT_MS above the limit in force (300000 by default, up to 1800000), and API_TIMEOUT_MS at least as high.',
+          usage: { input_tokens: 300_000, output_tokens: 0 }
+        })
+        daemon.exit(sessionId, 0)
+        return
+      }
+      echo(sessionId, text)
+    }
+    const first = daemon.spawns[0]
+    const args = first?.args ?? []
+    const sessionId = args[args.indexOf('--session-id') + 1]
+    await service.send(created.id, 'original task prompt')
+    await vi.waitFor(() => expect(service.stages(created.id)[0]?.endedAt).not.toBeNull())
+    expect(daemon.spawns).toHaveLength(1)
+
+    await vi.advanceTimersByTimeAsync(5_000)
+    await vi.waitFor(() => expect(daemon.spawns).toHaveLength(2))
+    expect(daemon.spawns[1]?.args).toEqual(expect.arrayContaining(['--resume', sessionId]))
+    await vi.waitFor(() => {
+      const turns = service.stages(created.id).flatMap((stage) => service.stageChatItems(created.id, stage.id).filter((item) => item.kind === 'turn'))
+      expect(turns).toHaveLength(2)
+      expect(turns[1]).toMatchObject({ state: 'completed' })
+    })
+    const secondWrites = JSON.stringify(daemon.written('pipe-2'))
+    expect(secondWrites).toContain(STREAM_IDLE_RETRY_PROMPT)
+    expect(secondWrites).not.toContain('original task prompt')
+  })
+
+  it('automatically hands a prompt-too-long failure to the checkpoint fallback', async () => {
+    const created = await service.create('claude', [])
+    let fallbacks = 0
+    service.setStreamIdleFallbackHook(() => { fallbacks++; return true })
+    daemon.reply = (sessionId) => {
+      daemon.emit(sessionId, {
+        type: 'result', subtype: 'success', is_error: true, terminal_reason: 'prompt_too_long', duration_ms: 60_000, num_turns: 1,
+        result: 'Prompt is too long', usage: { input_tokens: 239_589, output_tokens: 104 }
+      })
+    }
+    await service.send(created.id, 'a very long task')
+    await vi.waitFor(() => expect(fallbacks).toBe(1))
+    expect(service.chatPage(created.id).items.some((item) => item.kind === 'notice' && item.text.includes('上下文已经超出'))).toBe(true)
+  })
+
+  it('bounds repeated stream timeouts and hands the chat to the checkpoint fallback once', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const created = await service.create('claude', [])
+    let fallbacks = 0
+    service.setStreamIdleFallbackHook(() => { fallbacks++; return true })
+    daemon.reply = (sessionId) => {
+      daemon.emit(sessionId, {
+        type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', num_turns: 1,
+        result: 'No data arrived for more than 30 minutes.',
+        usage: { input_tokens: 300_000, output_tokens: 0 }
+      })
+      daemon.exit(sessionId, 0)
+    }
+    await service.send(created.id, 'a long task')
+    await vi.waitFor(() => expect(service.stages(created.id)).toHaveLength(1))
+    await vi.waitFor(() => expect(service.stages(created.id)[0]?.endedAt).not.toBeNull())
+    for (const delay of [5_000, 30_000, 120_000]) {
+      const before = daemon.spawns.length
+      await vi.advanceTimersByTimeAsync(delay)
+      await vi.waitFor(() => expect(daemon.spawns).toHaveLength(before + 1))
+      await vi.waitFor(() => expect(service.stages(created.id)).toHaveLength(before + 1))
+      await vi.waitFor(() => expect(service.stages(created.id).at(-1)?.endedAt).not.toBeNull())
+    }
+    await vi.waitFor(() => expect(fallbacks).toBe(1))
+    expect(daemon.spawns).toHaveLength(4)
+    await vi.advanceTimersByTimeAsync(30 * 60_000)
+    expect(daemon.spawns).toHaveLength(4)
+    expect(fallbacks).toBe(1)
+  })
+
+  it('stops a Claude turn still silent at its no-progress watchdog and continues it once', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const created = await service.create('claude', [])
+    let replies = 0
+    daemon.reply = (sessionId, text) => {
+      replies++
+      if (replies === 1) return
+      daemon.emit(sessionId, {
+        type: 'assistant', uuid: 'watchdog-a1', parent_tool_use_id: null,
+        message: { id: 'watchdog-m1', content: [{ type: 'text', text: `continued: ${text.includes('上一次模型请求')}` }] }
+      })
+      daemon.emit(sessionId, { type: 'result', subtype: 'success', is_error: false, result: 'continued', terminal_reason: 'completed', duration_ms: 5 })
+    }
+    await service.send(created.id, 'a turn that goes silent')
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(service.chatPage(created.id).items.find((item) => item.kind === 'notice' && item.text.includes('5 分钟'))).toMatchObject({ kind: 'notice', level: 'warning' })
+    expect(daemon.killed).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(30 * 60_000)
+    await vi.waitFor(() => expect(service.stages(created.id)[0]?.endedAt).not.toBeNull())
+    expect(daemon.spawns).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(5_000)
+    await vi.waitFor(() => expect(daemon.spawns).toHaveLength(2))
+    await vi.waitFor(() => expect(service.stages(created.id).at(-1)?.id).not.toBe(service.stages(created.id)[0]?.id))
+    await vi.waitFor(() => expect(JSON.stringify(daemon.written('pipe-2'))).toContain(STREAM_IDLE_RETRY_PROMPT))
+    await vi.waitFor(() => {
+      const turn = service.stages(created.id).flatMap((stage) => service.stageChatItems(created.id, stage.id)).findLast((item) => item.kind === 'turn')
+      expect(turn).toMatchObject({ state: 'completed' })
+    })
   })
 
   it('names completed rounds only after their messages are saved, and preserves manual renaming', async () => {

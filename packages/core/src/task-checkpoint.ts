@@ -87,7 +87,7 @@ export function checkpointContinuationPrompt(checkpoint: TaskCheckpoint, task?: 
     : ''
   return [
     `继续任务${task ? `：${task.title}` : ''}。`,
-    '上一个会话因上下文超限或中断而结束；以下检查点是任务进度的唯一依据。',
+    '上一个会话因上下文超限、模型长时间无响应或中断而结束；以下检查点是任务进度的唯一依据。',
     '开始前先核对当前工作区和 git 状态；不要重复已完成的工作，接着未完成的部分继续。',
     `<task-checkpoint>\n${checkpoint.summary}${steps}\n</task-checkpoint>`
   ].join('\n\n')

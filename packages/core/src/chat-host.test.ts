@@ -504,6 +504,26 @@ describe('ChatHost', () => {
     } finally { vi.useRealTimers() }
   })
 
+  it('hands a Claude turn that is still silent past its no-progress limit to the recovery owner', async () => {
+    vi.useFakeTimers()
+    try {
+      const recorded = recordingSink()
+      let timedOut = 0
+      recorded.sink.turnTimedOut = () => { timedOut++ }
+      const { host, sessionId } = await started(recorded.sink)
+      daemon.reply = () => {}
+      await host.send(STAGE.conversationId, 'still thinking', [], false, false, 'quiet')
+      await vi.advanceTimersByTimeAsync(30 * 60_000)
+      expect(timedOut).toBe(0)
+      await vi.advanceTimersByTimeAsync(5 * 60_000)
+      expect(timedOut).toBe(1)
+      expect(daemon.killed).toHaveLength(0)
+      await vi.advanceTimersByTimeAsync(30 * 60_000)
+      expect(timedOut).toBe(1)
+      host.forget(sessionId, STAGE.stageId)
+    } finally { vi.useRealTimers() }
+  })
+
   it.each(['tool', 'approval'] as const)('does not warn while waiting on a %s', async (kind) => {
     vi.useFakeTimers()
     try {

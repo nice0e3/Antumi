@@ -355,6 +355,9 @@ export interface AgentAdapter {
     firstFrameNoticeMs?: number
     // A failed or stalled turn can be sent again from a fresh process.
     retryByRestart?: boolean
+    // A turn with no event at all for this long is interrupted by Antumi, even if its CLI keeps
+    // retrying the model request internally. Unset leaves its own retry policy alone.
+    noProgressTimeoutMs?: number
     // The message that goes with a denial reaches it only as a message of its own.
     denialAsMessage?: boolean
   }

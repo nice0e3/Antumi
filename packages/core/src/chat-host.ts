@@ -63,6 +63,9 @@ export type ChatSink = {
   usage(stage: ChatStage, report: UsageReport): void
   // A watched prompt with no event for a while asks the owner to tear the process down in stages.
   turnStalled?(conversationId: string, sessionId: string): void
+  // A turn that made no progress past the agent's configured watchdog limit: the owner should
+  // stop it and continue from the saved point instead of waiting on the CLI's own retries.
+  turnTimedOut?(stage: ChatStage): void
   // The owner may undo prompt-scoped state if the write fails.
   prompt?(stage: ChatStage, ref: string): void | (() => void)
   sessionLost?(stage: ChatStage, sessionId: string): void
@@ -1334,9 +1337,21 @@ export class ChatHost {
       if (live.silence) live.silence.noticed = true
       this.record(live, {
         dir: 'note', at: this.now(), id: `silent:${ref}`, level: 'warning',
-        text: `${agentDescriptor(live.agent).label} 已有 5 分钟没有新的可见进展（上次进展：${new Date(at).toISOString()}）。它可能仍在思考或等待服务响应；可以继续等待，也可以停止本轮。Antumi 不会自动重发。`
+        text: `${agentDescriptor(live.agent).label} 已有 5 分钟没有新的可见进展（上次进展：${new Date(at).toISOString()}）。它可能仍在思考或等待服务响应；可以继续等待，也可以停止本轮。`
       })
       this.flush(live)
+      const limit = adapterOf(live.agent).turns?.noProgressTimeoutMs
+      if (limit !== undefined && limit > SILENCE_NOTICE_MS && this.sink.turnTimedOut) {
+        const watchdog = setTimeout(() => {
+          if (this.lives.get(live.sessionId) !== live || live.driver.activeTurnRef?.() !== ref) return
+          const waiting = live.driver.activity() === 'awaiting'
+          const tool = live.driver.items.list().some((item) => item.kind === 'tool' && item.status === 'running' && !item.background)
+          if (waiting || tool) return
+          this.sink.turnTimedOut?.(live)
+        }, Math.max(0, limit - SILENCE_NOTICE_MS))
+        watchdog.unref()
+        if (this.lives.get(live.sessionId) === live && live.silence?.ref === ref) live.silence.timer = watchdog
+      }
     }, SILENCE_NOTICE_MS)
     timer.unref()
     live.silence = { ref, timer, noticed: false }

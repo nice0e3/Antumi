@@ -4,6 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BriefProgress, CORE_FEATURES, briefCounts, rpcSchemas } from '@antumi/protocol'
 import { ConversationService } from './conversation-service'
+import { TaskService } from './task-service'
 import {
   briefSnapshotText,
   draftBriefItems,
@@ -173,5 +174,25 @@ describe('task brief persistence', () => {
       id: '00000000-0000-4000-8000-000000000001', item: 'P0-1', note: '完成'
     })
     expect([check.item, check.note]).toEqual(['P0-1', '完成'])
+  })
+
+  it('writes a task brief through the chat service with its receiver intact', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'antumi-task-brief-'))
+    try {
+      const chats = serviceAt(root)
+      const tasks = Object.create(TaskService.prototype) as TaskService
+      ;(tasks as unknown as { chats: ConversationService }).chats = chats
+      const promptDocument = (id: string, document: string) => (tasks as unknown as {
+        promptDocument(id: string, document: string): Promise<{ text: string; path?: string; compacted: boolean }>
+      }).promptDocument(id, document)
+
+      const brief = await promptDocument('task-1', '# 任务\n## P0\n- [ ] 第一步')
+      expect(brief.text).toContain('# 任务')
+      expect(brief.path).toBe(path.join(root, 'prompt-briefs', 'task-1', 'task.md'))
+      expect(brief.compacted).toBe(false)
+      expect(await readFile(brief.path!, 'utf8')).toContain('- [ ] **P0-1** 第一步')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

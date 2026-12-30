@@ -33,7 +33,7 @@ import { chatCommand } from './conversation-command'
 import { foldersInUse, launchDir, launchLeftovers, launchRoot, removeLaunch, type StageRef } from './stage-launch'
 import { searchMessage, searchSnippet } from './conversation-search'
 import { buildHandoff } from './conversation-handoff'
-import { contextGuard } from './task-checkpoint'
+import { contextGuard, isContextOverflowText } from './task-checkpoint'
 import { buildHelperContext, HELPER_CONTEXT_MESSAGES } from './helper-context'
 import { agentCallsNote, askCallerNote, callerQuestionsNote, coordinatorNote, handedOutNote, LOOK_ONLY_NOTE, NOT_COORDINATING, READ_ONLY_NOTE, SCHEDULED_GO_TEXT, teamCallsNote, UNATTENDED_NOTE, UNATTENDED_WAITS_NOTE } from './agent-prompt'
 import { UNATTENDED_QUESTION_WAIT_MS, channelAnswer, openChannelAnswer, unattendedAnswer } from './unattended-answer'
@@ -57,6 +57,7 @@ import type { AccountLaunch, AgentAccountStore } from './agent-accounts'
 import type { ProviderLaunch } from './provider-launch'
 import type { QuickProvider } from './quick-request'
 import { FREED_ATTACHMENT_GRACE_MS, type AttachmentSweeper } from './attachment-sweep'
+import { STREAM_IDLE_RETRY_DELAYS_MS, STREAM_IDLE_RETRY_LIMIT, STREAM_IDLE_RETRY_PROMPT, isRetryableEmptyStreamTimeout, isStreamIdleTimeoutText } from './stream-idle-timeout'
 
 export type ConversationEvent =
   | { type: 'changed'; conversation: Conversation }
@@ -379,6 +380,15 @@ export class ConversationService {
   // Questions such a run's agent asked, waiting a while for the user before Antumi answers them
   // (UNATTENDED_QUESTION_WAIT_MS), by conversation and request id.
   private readonly heldQuestions = new Map<string, NodeJS.Timeout>()
+  // Modelled on the usage-limit resumes above, but short-lived and in-memory: a zero-output model
+  // request that hit Claude's stream-idle timeout is continued in the same provider session.
+  private readonly streamIdleRetries = new Map<string, { attempts: number; turnId: string; timer: NodeJS.Timeout | null; watchdog?: boolean }>()
+  // Once a fresh checkpoint session has been tried, don't recreate one forever on a dead gateway.
+  private readonly streamIdleFallbackUsed = new Set<string>()
+  // The turn the no-progress watchdog just stopped. Its interrupted turn must not reset the retry
+  // count before the watchdog arms the next continuation.
+  private readonly streamIdleWatchdog = new Set<string>()
+  private streamIdleFallbackHook: ((conversationId: string) => boolean | Promise<boolean>) | null = null
   // How long such a question waits; a test may shorten it.
   questionWaitMs = UNATTENDED_QUESTION_WAIT_MS
 
@@ -411,6 +421,7 @@ export class ConversationService {
         } catch (error) {
           console.error('[antumi-core] task checkpoint hook failed:', error instanceof Error ? error.message : error)
         }
+        this.observeStreamIdle(stage.conversationId, turns)
       },
       turnFailed: (stage, turn) => {
         const conversation = this.store.get(stage.conversationId)
@@ -467,12 +478,206 @@ export class ConversationService {
         if (!grace) return
         void this.stopAfterCancel(sessionId, grace).catch(() => {})
       },
+      turnTimedOut: (stage) => {
+        void this.recoverStreamIdleStall(stage.conversationId).catch((error: unknown) => {
+          console.error('[antumi-core] recovering a silent turn failed:', error instanceof Error ? error.message : error)
+        })
+      },
       maySendQueued: (sessionId) => !this.stopping.has(sessionId),
       sessionLost: (stage, sessionId) => {
         this.store.endStage(stage.stageId, null)
         this.handleExit(sessionId, null)
       }
     }, Date.now, wire)
+  }
+
+  // The task layer can continue a task whose old provider session keeps hitting stream-idle
+  // timeouts from its durable checkpoint in a fresh session. Returns whether it took the chat.
+  setStreamIdleFallbackHook(hook: ((conversationId: string) => boolean | Promise<boolean>) | null): void {
+    this.streamIdleFallbackHook = hook
+  }
+
+  // A stream-idle timeout leaves a failed turn with no output. Retry such a turn on the same
+  // provider session a few times; the alternative was waiting for the user to notice hours later.
+  private observeStreamIdle(conversationId: string, turns: readonly Extract<ChatItem, { kind: 'turn' }>[]): void {
+    for (const turn of turns) {
+      const previous = this.streamIdleRetries.get(conversationId)
+      if (previous?.turnId === turn.id) continue
+      if (turn.state === 'interrupted' && this.streamIdleWatchdog.has(conversationId)) continue
+      if (turn.state === 'completed' || turn.state === 'interrupted') {
+        this.cancelStreamIdleRetry(conversationId, true)
+        if (turn.state === 'completed') this.streamIdleFallbackUsed.delete(conversationId)
+        continue
+      }
+      if (turn.state !== 'failed') continue
+      if (isContextOverflowText(turn.error)) {
+        this.cancelStreamIdleRetry(conversationId, true)
+        if (this.streamIdleFallbackHook && !this.streamIdleFallbackUsed.has(conversationId)) {
+          this.streamIdleFallbackUsed.add(conversationId)
+          const id = `context-overflow-checkpoint:${turn.id}`
+          const text = '任务上下文已经超出模型可接受的长度。Antumi 正在从任务检查点开启一个干净的新会话继续，避免回放已经过长的历史。'
+          queueMicrotask(() => this.noteStreamIdleRetry(conversationId, id, 'warning', text))
+          queueMicrotask(() => {
+            void this.fallbackAfterStreamIdle(conversationId, turn.id, 'context-overflow').catch((error: unknown) => {
+              console.error('[antumi-core] continuing a task from its checkpoint after a context overflow failed:', error instanceof Error ? error.message : error)
+              const failed = `上下文超限后的检查点续跑未能开始：${error instanceof Error ? error.message : String(error)}。请检查任务检查点后手动重试。`
+              this.noteStreamIdleRetry(conversationId, `context-overflow-failed:${turn.id}`, 'error', failed)
+            })
+          })
+        } else {
+          const text = '任务上下文已经超出模型可接受的长度，自动续跑额度已用完或没有可用的任务检查点。请在任务里从检查点继续，或开始新的任务。'
+          queueMicrotask(() => this.noteStreamIdleRetry(conversationId, `context-overflow-exhausted:${turn.id}`, 'warning', text))
+        }
+        continue
+      }
+      if (!isRetryableEmptyStreamTimeout(turn)) {
+        this.cancelStreamIdleRetry(conversationId, true)
+        continue
+      }
+      const attempts = previous?.attempts ?? 0
+      if (attempts >= STREAM_IDLE_RETRY_LIMIT) {
+        this.streamIdleRetries.delete(conversationId)
+        if (this.streamIdleFallbackHook && !this.streamIdleFallbackUsed.has(conversationId)) {
+          this.streamIdleFallbackUsed.add(conversationId)
+          const id = `stream-idle-checkpoint:${turn.id}`
+          const text = `模型网关仍未返回数据，已自动续跑 ${STREAM_IDLE_RETRY_LIMIT} 次。Antumi 正在从任务检查点开启一个干净的新会话继续，避免继续携带过长的上下文。`
+          queueMicrotask(() => this.noteStreamIdleRetry(conversationId, id, 'warning', text))
+          queueMicrotask(() => {
+            void this.fallbackAfterStreamIdle(conversationId, turn.id).catch((error: unknown) => {
+              console.error('[antumi-core] continuing a task from its checkpoint after stream-idle timeouts failed:', error instanceof Error ? error.message : error)
+              const failed = `从任务检查点继续失败：${error instanceof Error ? error.message : String(error)}。请检查模型服务后手动重试。`
+              this.noteStreamIdleRetry(conversationId, `stream-idle-exhausted:${turn.id}`, 'error', failed)
+            })
+          })
+        } else {
+          const id = `stream-idle-exhausted:${turn.id}`
+          const text = `模型网关仍未返回数据，已连续自动续跑 ${STREAM_IDLE_RETRY_LIMIT} 次${this.streamIdleFallbackUsed.has(conversationId) ? '，检查点会话也已尝试过' : ''}。Antumi 已停止自动重试，避免无限循环；本轮失败保留在这里，请检查模型服务后再手动重试。`
+          queueMicrotask(() => this.noteStreamIdleRetry(conversationId, id, 'warning', text))
+        }
+        continue
+      }
+      const attempt = attempts + 1
+      this.armStreamIdleRetry(conversationId, turn.id, attempt)
+    }
+  }
+
+  private armStreamIdleRetry(conversationId: string, turnId: string, attempt: number, watchdog = false): void {
+    const delay = STREAM_IDLE_RETRY_DELAYS_MS[attempt - 1] ?? STREAM_IDLE_RETRY_DELAYS_MS[STREAM_IDLE_RETRY_DELAYS_MS.length - 1]
+    const state: { attempts: number; turnId: string; timer: NodeJS.Timeout | null; watchdog?: boolean } = { attempts: attempt, turnId, timer: null, ...(watchdog ? { watchdog: true } : {}) }
+    state.timer = setTimeout(() => {
+      state.timer = null
+      void this.resumeAfterStreamIdleTimeout(conversationId, turnId, attempt).catch((error: unknown) => {
+        console.error('[antumi-core] automatic continuation after a stream-idle timeout failed:', error instanceof Error ? error.message : error)
+        this.cancelStreamIdleRetry(conversationId, true)
+        const text = `模型超时后的自动续跑未能开始：${error instanceof Error ? error.message : String(error)}。发送消息或手动重试可以继续。`
+        this.noteStreamIdleRetry(conversationId, `stream-idle-failed:${turnId}`, 'error', text)
+      })
+    }, delay)
+    state.timer.unref()
+    this.streamIdleRetries.set(conversationId, state)
+  }
+
+  private cancelStreamIdleRetry(conversationId: string, reset: boolean): void {
+    const state = this.streamIdleRetries.get(conversationId)
+    if (state?.timer) clearTimeout(state.timer)
+    if (state) state.timer = null
+    if (reset) this.streamIdleRetries.delete(conversationId)
+  }
+
+  private noteStreamIdleRetry(conversationId: string, id: string, level: 'info' | 'warning' | 'error', text: string): void {
+    try {
+      const conversation = this.store.get(conversationId)
+      const stage = this.store.stages(conversationId).at(-1)
+      if (!conversation || !stage) return
+      this.chats.updateNotice(this.chatStage(conversation, stage), { dir: 'note', at: Date.now(), id, level, text })
+    } catch (error) {
+      console.error('[antumi-core] recording a stream-idle retry notice failed:', error instanceof Error ? error.message : error)
+    }
+  }
+
+  private async resumeAfterStreamIdleTimeout(conversationId: string, turnId: string, attempt: number): Promise<void> {
+    await this.serially(conversationId, async () => {
+      const state = this.streamIdleRetries.get(conversationId)
+      if (!state || state.turnId !== turnId || state.attempts !== attempt) return
+      const conversation = this.store.get(conversationId)
+      if (!conversation || isHelper(conversation) || this.launching.has(conversationId) || this.configurationChanges.has(conversationId)) {
+        this.cancelStreamIdleRetry(conversationId, true)
+        return
+      }
+      // The user sent something, retried by hand or stopped the chat while this was waiting.
+      const busy = this.chats.activity(conversationId) !== null && !this.chats.idle(conversationId)
+      if (busy) {
+        this.cancelStreamIdleRetry(conversationId, true)
+        return
+      }
+      if (!state.watchdog) {
+        const stage = this.store.stages(conversationId).at(-1)
+        const turn = stage ? this.chats.items(this.chatStage(conversation, stage)).findLast((item): item is Extract<ChatItem, { kind: 'turn' }> => item.kind === 'turn') : undefined
+        if (!turn || turn.id !== turnId || !isRetryableEmptyStreamTimeout(turn)) {
+          this.cancelStreamIdleRetry(conversationId, true)
+          return
+        }
+      }
+      try {
+        await this.continue(conversationId)
+        this.noteStreamIdleRetry(conversationId, `stream-idle:${turnId}`, 'info', `模型网关长时间没有返回数据，Antumi 正在自动续跑（第 ${attempt}/${STREAM_IDLE_RETRY_LIMIT} 次）。发送消息或停止会话可以取消。`)
+        await this.sendNow(conversationId, STREAM_IDLE_RETRY_PROMPT, [], { byUser: false })
+      } catch (error) {
+        this.cancelStreamIdleRetry(conversationId, true)
+        const text = `模型超时后的自动续跑未能开始：${error instanceof Error ? error.message : String(error)}。发送消息或手动重试可以继续。`
+        this.noteStreamIdleRetry(conversationId, `stream-idle-failed:${turnId}`, 'error', text)
+        throw error
+      }
+    })
+  }
+
+  // Claude Code can keep its own retry loop alive instead of reporting the idle timeout. The
+  // no-progress watchdog stops that process, then continues exactly like an empty timeout would.
+  private async recoverStreamIdleStall(conversationId: string): Promise<void> {
+    const active = this.chats.activeTurnRef(conversationId)
+    const conversation = this.store.get(conversationId)
+    if (!active || !conversation || isHelper(conversation) || this.launching.has(conversationId) || this.configurationChanges.has(conversationId)) return
+    const attempts = this.streamIdleRetries.get(conversationId)?.attempts ?? 0
+    const token = `watchdog:${active}`
+    this.streamIdleWatchdog.add(conversationId)
+    try {
+      await this.stop(conversationId)
+    } finally {
+      this.streamIdleWatchdog.delete(conversationId)
+    }
+    if (!this.store.get(conversationId)) return
+    if (attempts < STREAM_IDLE_RETRY_LIMIT) {
+      this.armStreamIdleRetry(conversationId, token, attempts + 1, true)
+      return
+    }
+    this.streamIdleRetries.delete(conversationId)
+    if (this.streamIdleFallbackHook && !this.streamIdleFallbackUsed.has(conversationId)) {
+      this.streamIdleFallbackUsed.add(conversationId)
+      this.noteStreamIdleRetry(conversationId, `stream-idle-checkpoint:${token}`, 'warning', `模型请求长时间没有任何进展，已自动续跑 ${STREAM_IDLE_RETRY_LIMIT} 次。Antumi 正在从任务检查点开启一个干净的新会话继续。`)
+      await this.fallbackAfterStreamIdle(conversationId, token, 'watchdog')
+      return
+    }
+    this.noteStreamIdleRetry(conversationId, `stream-idle-exhausted:${token}`, 'warning', `模型请求长时间没有任何进展，已连续自动续跑 ${STREAM_IDLE_RETRY_LIMIT} 次。Antumi 已停止自动重试，避免无限循环；请检查模型服务后再手动重试。`)
+  }
+
+  private async fallbackAfterStreamIdle(conversationId: string, turnId: string, mode: 'stream-idle' | 'watchdog' | 'context-overflow' = 'stream-idle'): Promise<void> {
+    const hook = this.streamIdleFallbackHook
+    const conversation = this.store.get(conversationId)
+    if (!hook || !conversation || isHelper(conversation) || this.launching.has(conversationId) || this.configurationChanges.has(conversationId)) return
+    if (mode !== 'watchdog') {
+      const stage = this.store.stages(conversationId).at(-1)
+      const turn = stage ? this.chats.items(this.chatStage(conversation, stage)).findLast((item): item is Extract<ChatItem, { kind: 'turn' }> => item.kind === 'turn') : undefined
+      const stillFailing = turn && turn.id === turnId && (mode === 'context-overflow' ? isContextOverflowText(turn.error) : isRetryableEmptyStreamTimeout(turn))
+      if (!stillFailing) return
+    }
+    if (this.chats.activity(conversationId) !== null && !this.chats.idle(conversationId)) return
+    const started = await hook(conversationId)
+    if (!started) {
+      const text = mode === 'context-overflow'
+        ? '任务上下文已超限，但这个会话没有可继续的任务检查点，已停止自动恢复。请开始新会话或手动重试。'
+        : '模型网关仍未返回数据，自动续跑次数已用完；这个会话没有可继续的任务检查点，已停止自动重试。请检查模型服务后手动重试。'
+      this.noteStreamIdleRetry(conversationId, `stream-idle-exhausted:${turnId}`, 'warning', text)
+    }
   }
 
   // Takes effect in running chats at once: off pauses their suggestions and takes away the one
@@ -494,7 +699,7 @@ export class ConversationService {
     this.userTodos = enabled
   }
 
-  // Read at each start; null leaves Claude Code's own default.
+  // Read at each start; null uses Antumi's long-task default (200k tokens).
   setClaudeAutoCompactWindow(tokens: number | null): void {
     this.claudeAutoCompactWindow = tokens
   }
@@ -3681,6 +3886,7 @@ export class ConversationService {
   // A retry may resume in a new stage; its ref still names the original message. byUser: the user
   // sent it themselves, see setSquadGuard.
   async send(id: string, text: string, imageIds: readonly string[] = [], queue = false, steer = false, ref?: string, references?: ChatReference[], byUser = false, beforeSend?: () => void, deliveryAttempt?: string): Promise<void> {
+    this.cancelStreamIdleRetry(id, true)
     const conversation = this.writable(id)
     if (this.configurationChanges.has(id)) throw new Rejection('chat-busy')
     if (this.preparingOf(conversation)) throw new Rejection('conversation-preparing', 'the issue is still being fetched')
@@ -4422,6 +4628,7 @@ export class ConversationService {
   }
 
   async retryTurn(id: string, stageId: string, itemId: string, task?: { resume: () => Promise<unknown>; checkSend: () => void }, syncOnly = false): Promise<void> {
+    this.cancelStreamIdleRetry(id, true)
     await this.serially(id, async () => {
       const conversation = this.get(id)
       const { agent } = conversation
@@ -4540,6 +4747,9 @@ export class ConversationService {
   }
 
   async stop(id: string): Promise<Conversation> {
+    // A user stop cancels the pending continuation. The attempt count is kept: only a new message
+    // or a completed turn starts the count over.
+    this.cancelStreamIdleRetry(id, false)
     this.deferredOpenings.delete(id)
     const pending = this.launching.get(id)
     if (pending) {

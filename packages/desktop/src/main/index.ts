@@ -41,6 +41,7 @@ import { previewHtml } from './preview-html'
 import { VoiceApiKeySaveRequest, VoiceApiPreset, VoiceDownloadRequest, VoiceQuotaQueryRequest, VoiceTestApiRequest, VoiceTranscribeRequest } from '../shared/voice'
 import { VoiceService, isMainVoicePermissionAllowed } from './voice/voice-service'
 import { trashNativeRuleFile } from './native-rule-trash'
+import { watchAppBundle } from './app-bundle-watch'
 
 // The built-in browser: its tabs live here, in main, so a window closing or its renderer going
 // never touches a page an agent is on. The slot puts the one on show into the window that asked.
@@ -83,6 +84,7 @@ const PRELOAD = join(__dirname, '../preload/index.js')
 
 let tray: Tray | null = null
 let appQuitting = false
+let stopWatchingAppBundle: (() => void) | null = null
 const watchedFile = join(app.getPath('userData'), 'watched-backend.json')
 // A chat a notification from the backend left behind wants opened once the app is there; carried
 // over the restart in the relaunch's arguments.
@@ -1216,6 +1218,12 @@ app.on('second-instance', () => {
 
 void app.whenReady().then(async () => {
   if (!primary) return
+  if (process.platform === 'darwin') {
+    stopWatchingAppBundle = watchAppBundle(process.execPath, () => {
+      console.warn('[antumi] the app bundle was moved or replaced; quitting so the new copy can start')
+      app.quit()
+    })
+  }
   protocol.handle(PREVIEW_SCHEME, servePreview)
   protocol.handle(AGENT_PREVIEW_SCHEME, (request) => agentPreviewPages.serve(request, async ({ conversationId, path }, resource, origin) => {
     const endpoint = await backend.coreEndpoint()
@@ -1345,6 +1353,8 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  stopWatchingAppBundle?.()
+  stopWatchingAppBundle = null
   tray?.destroy()
   tray = null
 })

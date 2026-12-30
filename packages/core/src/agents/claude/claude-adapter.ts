@@ -7,6 +7,7 @@ import { claudeProviderModels, matchClaudeProviderModel } from './claude-provide
 import { CLAUDE_MODE_NAMES, ClaudeStream } from './claude-stream'
 import { claudeTranscripts } from './claude-transcripts'
 import { claudeAuthentication, claudeSignedIn, readClaudeUsage } from './claude-usage'
+import { CLAUDE_STREAM_NO_PROGRESS_MS } from '../../stream-idle-timeout'
 
 export const claude: AgentAdapter = {
   usageTranscripts: { format: 'claude', home: (home) => home ?? claudeDefaultHome() },
@@ -21,6 +22,7 @@ export const claude: AgentAdapter = {
   session: { preassignedId: true, folderBound: true, nativeFork: 'any' },
   // Claude Code asks for MCP tools itself, under whatever mode the user set.
   mcpApproval: 'agent',
+  turns: { noProgressTimeoutMs: CLAUDE_STREAM_NO_PROGRESS_MS },
   signedIn: claudeSignedIn,
   authentication: claudeAuthentication,
   usage: readClaudeUsage,

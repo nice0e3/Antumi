@@ -276,7 +276,7 @@ describe('TaskService', () => {
   // What the task's agent has been told in its current session.
   const told = (taskId: string) => daemon.written(sessionOf(taskId)).flatMap(userText).join('\n\n')
 
-  it('saves a task checkpoint after a turn and recovers a context overflow in a fresh session', async () => {
+  it('saves a task checkpoint after a turn and automatically recovers a context overflow in a fresh session', async () => {
     const task = readyTask('Continue after overflow', [initRepo('checkpoint-project')])
     let turns = 0
     const firstSessionByReply: string[] = []
@@ -306,11 +306,9 @@ describe('TaskService', () => {
     const checkpoint = service.get(task.id).checkpoint
     expect(checkpoint?.summary).toContain('已完成第一步')
     expect(checkpoint?.summary).toContain('Prompt is too long')
-    const firstStage = conversations.stages(started.conversationId!).at(-1)?.id
-
-    const resumed = await service.resumeChat(task.id, true)
-    await settle()
-    expect(resumed.status).toBe('running')
+    const firstStage = conversations.stages(started.conversationId!)[0]?.id
+    for (let i = 0; i < 80 && firstSessionByReply.length < 2; i += 1) await settle()
+    expect(service.get(task.id).status).toBe('running')
     expect(conversations.stages(started.conversationId!)).toHaveLength(2)
     expect(conversations.stages(started.conversationId!).at(-1)?.id).not.toBe(firstStage)
     expect(firstSessionByReply).toHaveLength(2)
@@ -794,10 +792,11 @@ describe('TaskService', () => {
     const [first] = daemon.written(sessionOf(task.id)).filter((frame) => userText(frame).length > 0)
     expect(JSON.stringify(first).match(/"type":"image"/g)).toHaveLength(1)
     const args = daemon.spawns.at(-1)?.args ?? []
-    const [mineRule, theirsRule, pastedRule] = args[args.indexOf('--allowedTools') + 1]?.split(',') ?? []
+    const rules = args[args.indexOf('--allowedTools') + 1]?.split(',') ?? []
+    const [mineRule, theirsRule] = rules
     expect([mineRule, theirsRule]).toEqual(claudeReadRules([path.join(dir, mine.id), path.join(dir, theirs.id)]))
     // And what the user pastes into the conversation as files, in its own folder.
-    expect(pastedRule).toMatch(/\/pasted\/[0-9a-f-]{36}\/\*\*\)$/)
+    expect(rules.find((rule) => rule.includes('/pasted/'))).toMatch(/\/pasted\/[0-9a-f-]{36}\/\*\*\)$/)
   })
 
   it('puts the issue key of an imported task into its branch, where Jira looks for it', async () => {

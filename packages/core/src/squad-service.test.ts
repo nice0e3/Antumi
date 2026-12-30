@@ -938,6 +938,25 @@ describe('squad execution', () => {
     expect(current().works).toHaveLength(countBeforeFallbackResult)
   })
 
+  it('sends new work to an ordinary developer first, and allows the fallback after an ordinary attempt fails', async () => {
+    const fallbackProfile = AgentProfile.parse({ id: id(41), name: '本地兜底执行员', agent: 'claude', capability: 'develop', createdAt: 0, updatedAt: 0, archivedAt: null })
+    const workerProfile = AgentProfile.parse({ id: id(40), name: '流水线执行员', agent: 'claude', capability: 'develop', fallbackProfileId: fallbackProfile.id, createdAt: 0, updatedAt: 0, archivedAt: null })
+    const profiles = new Map([[workerProfile.id, workerProfile], [fallbackProfile.id, fallbackProfile]])
+    squads.setProfiles((profileId) => profiles.get(profileId)!)
+    await squads.update(squad.id, {
+      ...squad,
+      members: squad.members.map((member) => member.id === id(2) ? { ...member, profileId: workerProfile.id } : member.id === id(3) ? { ...member, profileId: fallbackProfile.id } : member)
+    })
+    await start()
+    await expect(dispatch(id(3))).rejects.toMatchObject({ reason: 'squad-fallback-not-first' })
+    const work = await dispatch(id(2))
+    await releaseLeader()
+    daemon.exit(workSession(current().works.find((each) => each.id === work.id)!), 1)
+    await waitFor(() => current().works.find((each) => each.id === work.id)?.delivered === true)
+    await expect(squads.dispatch(leaderId(), id(3), 'continue the failed piece', 'develop', work.id))
+      .resolves.toMatchObject({ memberId: id(3), retryOf: work.id })
+  })
+
   it('asks the leader to judge a task before dispatching it, and a refusal before splitting it', async () => {
     await start()
     const said = () => JSON.stringify(daemon.written(chats.get(leaderId()).sessionId!))

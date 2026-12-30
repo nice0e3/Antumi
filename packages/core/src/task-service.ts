@@ -72,6 +72,7 @@ import { normalizeRepoPath, prepareRefineWorkspace, prepareWorkspace, projectHea
 import { worktreeRoots, type WorktreeRoots, type WorktreeRootsInput } from './worktree-roots'
 import { FREED_ATTACHMENT_GRACE_MS, type AttachmentSweeper } from './attachment-sweep'
 import { buildTaskCheckpoint, checkpointContinuationPrompt, clipText, isContextOverflowText, normalizeCheckpointInput } from './task-checkpoint'
+import { isStreamIdleTimeoutText } from './stream-idle-timeout'
 
 export type TaskEvent = { type: 'changed'; task: Task; sourceOnly?: boolean; reviewNotice?: TaskReviewNotice } | { type: 'deleted'; id: string }
 
@@ -83,7 +84,7 @@ export type BranchNamer = (agent: AgentKind, title: string, modelProvider: strin
 const SLUG_WAIT_MS = 10_000
 
 // What a task needs of its chat.
-export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook' | 'writePromptBrief' | 'deletePromptBriefs' | 'taskBriefPath'>>
+export type TaskConversations = Pick<ConversationService, 'startForTask' | 'send' | 'markUnattended' | 'savePlan' | 'stopForTask' | 'deleteForTask' | 'get' | 'runUsage' | 'capacityAvailable' | 'validateStartOptions' | 'pickedProvider' | 'unattendedStartMode'> & Partial<Pick<ConversationService, 'dropProfile' | 'prepareInvestigationHandoff' | 'publishTaskConversation' | 'sourceDeliveryReceipt' | 'takeDeferredOpening' | 'sentRef' | 'messages' | 'stages' | 'stageChatItems' | 'restartFromCheckpoint' | 'setTaskCheckpointHook' | 'setStreamIdleFallbackHook' | 'writePromptBrief' | 'deletePromptBriefs' | 'taskBriefPath'>>
 
 export type TaskProfiles = { saved(id: string): AgentProfile | null; heldMode(profile: AgentProfile): Promise<ChatPermissionMode | null> }
 const PROFILE_UNFIT: Record<TaskProfileBlocker, string> = {
@@ -384,6 +385,12 @@ export class TaskService {
   ) {
     this.roots = worktreeRoots(worktreesRoot)
     this.chats?.setTaskCheckpointHook?.((conversationId, turns) => this.checkpointConversation(conversationId, turns))
+    this.chats?.setStreamIdleFallbackHook?.((conversationId) => {
+      const taskId = this.chats?.get?.(conversationId)?.taskId
+      const task = taskId ? this.store.get(taskId) : null
+      if (!task || task.status !== 'running') return false
+      return this.continueFromCheckpoint(task.id).then(() => true)
+    })
   }
 
   // The root a task's worktrees and planning checkouts go under: where it has any already.
@@ -1054,8 +1061,9 @@ export class TaskService {
       throw new Rejection('invalid-task')
     }
     const turn = this.lastTurn(task)
-    if (task.conversationId && turn?.state === 'failed' && isContextOverflowText(turn.error)) {
-      // The old native transcript is what overflowed: keep its checkpoint, not its history.
+    if (task.conversationId && turn?.state === 'failed' && (isContextOverflowText(turn.error) || isStreamIdleTimeoutText(turn.error))) {
+      // The old native transcript overflowed or its gateway stopped answering: keep its checkpoint,
+      // not its history.
       this.checkpointTask(id, [turn])
       return this.continueFromCheckpoint(id, allowBypass)
     }
@@ -1404,12 +1412,12 @@ export class TaskService {
   // Every task gets one brief file with its checklist and saved progress. Long documents keep
   // only a bounded digest in the prompt; short ones stay inline with the brief's path and progress.
   private async promptDocument(taskId: string, document: string): Promise<PromptDocument> {
-    const write = this.chats?.writePromptBrief
-    if (!write) {
+    const chats = this.chats
+    if (!chats?.writePromptBrief) {
       const digest = compactPromptDocument(document)
       return digest.compacted ? { text: digest.text, compacted: true } : { text: document, compacted: false }
     }
-    return write(taskId, 'task', document)
+    return chats.writePromptBrief(taskId, 'task', document)
   }
 
   // One start at a time per task.

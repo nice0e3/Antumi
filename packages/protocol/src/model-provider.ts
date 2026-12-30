@@ -41,7 +41,7 @@ export const ProviderUrl = z.string().trim().max(2048).refine((text) => provider
 
 // The only variables a provider sets on Claude Code besides its address, key and models: each tunes
 // how it talks to the endpoint, none reroutes it or runs anything.
-export const PROVIDER_CLAUDE_ENV = ['API_TIMEOUT_MS', 'ENABLE_TOOL_SEARCH', 'CLAUDE_CODE_MAX_OUTPUT_TOKENS', 'CLAUDE_CODE_AUTO_COMPACT_WINDOW'] as const
+export const PROVIDER_CLAUDE_ENV = ['API_TIMEOUT_MS', 'CLAUDE_STREAM_IDLE_TIMEOUT_MS', 'ENABLE_TOOL_SEARCH', 'CLAUDE_CODE_MAX_OUTPUT_TOKENS', 'CLAUDE_CODE_AUTO_COMPACT_WINDOW'] as const
 export const ProviderClaudeEnv = z.enum(PROVIDER_CLAUDE_ENV)
 
 // Request headers sent to a provider besides those each agent sets itself, such as a client name a

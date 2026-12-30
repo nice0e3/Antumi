@@ -2,6 +2,7 @@ import { agentDescriptor, RESERVED_MCP_SERVER_NAME } from '@antumi/protocol'
 import { antumiReadTools, type AgentCommand } from '../../agent-command'
 import { startNote } from '../../agent-prompt'
 import type { AgentLaunch } from '../agent-adapter'
+import { CLAUDE_STREAM_TIMEOUT_MS } from '../../stream-idle-timeout'
 import { claudeLaunchModelId, claudeModelId, claudeProviderEnv } from './claude-provider'
 import { CLAUDE_MODE_NAMES } from './claude-stream'
 
@@ -43,6 +44,51 @@ export const READ_ANYWHERE_TOOLS = ['Read', 'Glob', 'Grep']
 // line: a second one replaces the first.
 const NO_AUTO_MEMORY: readonly string[] = ['--settings', JSON.stringify({ autoMemoryEnabled: false, env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } })]
 
+// A slow custom gateway can take longer than Claude Code's five-minute default before its first
+// byte. Without this, the CLI retries internally for an hour or more and ends the whole turn as
+// an api_error. Keep the timeouts on Antumi's Claude processes only: users' Claude config and the
+// other agents' defaults stay untouched.
+const CLAUDE_STREAM_TIMEOUT_FLOOR_MS = CLAUDE_STREAM_TIMEOUT_MS
+// A one-million-token window lets a chat grow for hours before Claude compacts it. Large prompts
+// are exactly what makes a custom gateway slow to answer, so give providers a smaller default.
+const LONG_CONTEXT_AUTO_COMPACT_WINDOW = 200_000
+
+function positiveNumber(value: string | undefined): number | null {
+  if (value === undefined || value.trim() === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
+
+// Never lower an explicitly configured value or one inherited from the daemon environment. Both
+// timeouts move together: Claude Code wants API_TIMEOUT_MS to be at least the stream idle limit.
+function withClaudeTimeouts(env: Record<string, string>): Record<string, string> {
+  const inherited = process.env
+  const idle = Math.max(
+    positiveNumber(env.CLAUDE_STREAM_IDLE_TIMEOUT_MS) ?? 0,
+    positiveNumber(inherited.CLAUDE_STREAM_IDLE_TIMEOUT_MS) ?? 0,
+    CLAUDE_STREAM_TIMEOUT_FLOOR_MS
+  )
+  const api = Math.max(
+    positiveNumber(env.API_TIMEOUT_MS) ?? 0,
+    positiveNumber(inherited.API_TIMEOUT_MS) ?? 0,
+    idle
+  )
+  return { ...env, CLAUDE_STREAM_IDLE_TIMEOUT_MS: String(idle), API_TIMEOUT_MS: String(api) }
+}
+
+function autoCompactWindow(launch: AgentLaunch, env: Record<string, string>): string | undefined {
+  const configured = positiveNumber(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW)
+  if (configured !== null) return String(configured)
+  const preferred = positiveNumber(launch.claudeAutoCompactWindow === null || launch.claudeAutoCompactWindow === undefined ? undefined : String(launch.claudeAutoCompactWindow))
+  if (preferred !== null) return String(preferred)
+  // A provider with only smaller, known windows already has the CLI's own compaction near its
+  // real limit. Custom one-million-token providers and local/account Claude configurations are
+  // where a long task can otherwise grow past what the backing gateway really accepts.
+  const smallProvider = Boolean(launch.provider && launch.provider.models.length > 0
+    && launch.provider.models.every((model) => model.contextWindow !== null && model.contextWindow < 1_000_000))
+  return smallProvider ? undefined : String(LONG_CONTEXT_AUTO_COMPACT_WINDOW)
+}
+
 // Locked down: no tool of Claude's own (--tools ""), no settings, MCP, skills or plugins of the
 // user's, only Antumi's server and the tools named on it. --restricted keeps the file tools out
 // should a later CLI add one, and refuses bypass. Nothing of the launch that names a folder or a
@@ -54,7 +100,7 @@ function lockedCommand(launch: AgentLaunch, lockdown: NonNullable<AgentLaunch['l
   const model = provider && preferred.model
     ? claudeLaunchModelId(preferred.model)
     : preferred.model ?? (providerDefault ? claudeModelId(providerDefault) : undefined)
-  const env = provider ? claudeProviderEnv(provider) : launch.account?.env
+  const env = withClaudeTimeouts(provider ? claudeProviderEnv(provider) : launch.account?.env ?? {})
   const servers = mcp ? { [RESERVED_MCP_SERVER_NAME]: { type: 'stdio', command: mcp.command, args: mcp.args, ...(mcp.env ? { env: mcp.env } : {}) } } : {}
   return { command: 'claude', ...(env ? { env } : {}), args: [
     '-p', '--verbose', '--output-format', 'stream-json', '--input-format', 'stream-json',
@@ -115,12 +161,13 @@ export function claudeCommand(launch: AgentLaunch): AgentCommand {
     : preferred.model ?? (providerDefault ? claudeModelId(providerDefault) : undefined)
   // A provider is reached with a key, not an account: it takes the place of one. Checkpoints of
   // the files it edits let an edited message put them back (rewind_files).
-  const localWindow = provider || launch.account ? undefined : launch.claudeAutoCompactWindow
-  const env = {
-    ...(provider ? claudeProviderEnv(provider) : launch.account?.env),
-    ...(localWindow === undefined ? {} : { CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(localWindow) }),
+  const providerEnv = provider ? claudeProviderEnv(provider) : undefined
+  const compaction = autoCompactWindow(launch, providerEnv ?? launch.account?.env ?? {})
+  const env = withClaudeTimeouts({
+    ...(providerEnv ?? launch.account?.env ?? {}),
+    ...(compaction === undefined ? {} : { CLAUDE_CODE_AUTO_COMPACT_WINDOW: compaction }),
     CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true'
-  }
+  })
   return { command: 'claude', env, args: [
     '-p', '--verbose', '--output-format', 'stream-json', '--input-format', 'stream-json',
     '--include-partial-messages', '--permission-prompt-tool', 'stdio',

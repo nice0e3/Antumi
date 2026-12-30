@@ -59,14 +59,21 @@ describe('starting an agent on a model provider', () => {
   })
 
   it.each([
-    ['zhipu-glm-coding', undefined],
+    ['zhipu-glm-coding', '200000'],
     ['deepseek', '786432']
-  ] as const)('keeps the %s provider window when local auto-compaction is configured', (preset, expected) => {
+  ] as const)('applies the local window for %s unless the provider sets its own', (preset, expected) => {
     const command = adapterOf('claude').command({
       providerSessionId: null, resume: false, handoffPath: null, extraProjects: [],
       provider: launchOn('claude', preset), claudeAutoCompactWindow: 200_000
     })
     expect(command.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe(expected)
+  })
+
+  it('puts a default auto-compaction ceiling on a custom one-million-token provider', () => {
+    const command = start('claude', launchOn('claude', 'zhipu-glm-coding'))
+    expect(command.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
+    expect(command.env?.CLAUDE_STREAM_IDLE_TIMEOUT_MS).toBe('1800000')
+    expect(command.env?.API_TIMEOUT_MS).toBe('3000000')
   })
 
   it.each([null, 1_000_000])('launches Claude with a single lowercase 1M suffix for context %s', (contextWindow) => {

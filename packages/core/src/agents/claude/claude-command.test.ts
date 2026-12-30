@@ -24,15 +24,16 @@ describe('Claude permission rules', () => {
 describe('Claude auto-compaction', () => {
   const local = { providerSessionId: null, resume: false, handoffPath: null, extraProjects: [] }
 
-  it('leaves the window to Claude by default and applies a custom window for local configurations', () => {
-    expect(claudeCommand(local).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
-    expect(claudeCommand({ ...local, claudeAutoCompactWindow: 200_000 }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
+  it('sets a long-task window by default and lets the configured window override it', () => {
+    expect(claudeCommand(local).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
+    expect(claudeCommand({ ...local, claudeAutoCompactWindow: 250_000 }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('250000')
   })
 
-  it('leaves the window to the account or locked-down launch', () => {
-    const configured = { ...local, claudeAutoCompactWindow: 200_000 }
+  it('applies the window to an alternate account too, but leaves a locked-down launch alone', () => {
+    const configured = { ...local, claudeAutoCompactWindow: 250_000 }
     const account = { id: 'work', env: { CLAUDE_CONFIG_DIR: '/claude/work' } }
-    expect(claudeCommand({ ...configured, account }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
+    expect(claudeCommand({ ...configured, account }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('250000')
+    expect(claudeCommand({ ...local, account }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBe('200000')
     expect(claudeCommand({ ...configured, lockdown: { tools: [] } }).env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW).toBeUndefined()
   })
 })
