@@ -2036,4 +2036,167 @@ describe('squad execution', () => {
     expect(squads.list()).toHaveLength(1)
     expect(() => service.get(taskId)).toThrow()
   })
+
+  describe('scoped isolated development', () => {
+    function isolatedGitTask() {
+      const repo = path.join(root, 'isolated-project')
+      mkdirSync(repo)
+      writeFileSync(path.join(repo, 'base.txt'), 'base\n')
+      execFileSync('git', ['init', '-q', '-b', 'main', repo])
+      execFileSync('git', ['-C', repo, 'add', '-A'])
+      execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'])
+      service.update({ id: taskId, repos: [repo] })
+      return repo
+    }
+    async function scoped(memberId: string, body: string, scope: string[]) {
+      return squads.dispatch(leaderId(), memberId, body, 'develop', undefined, undefined, scope)
+    }
+    function change(work: SquadWork, file: string, content: string, index = 0) {
+      const dir = work.worktree!.repos[index]!.dir
+      writeFileSync(path.join(dir, file), content)
+      execFileSync('git', ['-C', dir, 'add', file])
+      execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', `change ${file}`])
+    }
+
+    it('runs scoped developers together in private worktrees and merges their disjoint commits serially', async () => {
+      const repo = isolatedGitTask()
+      await start()
+      const label = path.basename(service.get(taskId).repos[0]!.worktreePath!)
+      const a = await scoped(id(2), 'Implement A', [`${label}/a.txt`])
+      const b = await scoped(id(3), 'Implement B', [`${label}/b.txt`])
+      await releaseLeader()
+      await waitFor(() => current().works.filter((work) => work.state === 'running').length === 2)
+      const workA = current().works.find((work) => work.id === a.id)!
+      const workB = current().works.find((work) => work.id === b.id)!
+      expect(workA.worktree?.repos[0]?.dir).not.toBe(service.get(taskId).repos[0]!.worktreePath)
+      expect(workB.worktree?.repos[0]?.dir).not.toBe(workA.worktree?.repos[0]?.dir)
+      expect(workA.worktree?.repos[0]?.base).toBe(workB.worktree?.repos[0]?.base)
+      change(workA, 'a.txt', 'from A\n')
+      change(workB, 'b.txt', 'from B\n')
+      complete(workSession(workA), 'A finished')
+      await waitFor(() => current().works.find((work) => work.id === a.id)?.state === 'completed')
+      complete(workSession(workB), 'B finished')
+      await waitFor(() => current().works.find((work) => work.id === b.id)?.state === 'completed')
+      const integration = service.get(taskId).repos[0]!.worktreePath!
+      expect(readFileSync(path.join(integration, 'a.txt'), 'utf8')).toBe('from A\n')
+      expect(readFileSync(path.join(integration, 'b.txt'), 'utf8')).toBe('from B\n')
+      expect(current().works.find((work) => work.id === b.id)?.merge).toMatchObject({ state: 'merged' })
+      expect(current().works.find((work) => work.id === b.id)?.result).toContain('rebase 到任务主线')
+      expect(repo).toContain('isolated-project')
+    })
+
+    it('queues an overlapping scope until the active developer has integrated', async () => {
+      isolatedGitTask()
+      await start()
+      const label = path.basename(service.get(taskId).repos[0]!.worktreePath!)
+      await scoped(id(2), 'First shared file', [`${label}/shared.txt`])
+      await scoped(id(3), 'Second shared file', [`${label}/shared.txt`])
+      await releaseLeader()
+      await waitFor(() => current().works.some((work) => work.state === 'running'))
+      expect(current().works.filter((work) => work.state === 'running')).toHaveLength(1)
+      expect(current().works.filter((work) => work.state === 'queued')).toHaveLength(1)
+      complete(workSession(current().works.find((work) => work.state === 'running')!))
+      await waitFor(() => current().works.filter((work) => work.state === 'completed').length === 1)
+      await waitFor(() => current().works.find((work) => work.state === 'completed')?.delivered === true)
+      complete(chats.get(leaderId()).sessionId!, 'first result received; continue with the queued work')
+      await waitFor(() => current().works.some((work) => work.state === 'running'))
+      complete(workSession(current().works.find((work) => work.state === 'running')!))
+      await waitFor(() => current().works.filter((work) => work.state === 'completed').length === 2)
+    }, 15_000)
+
+    it('rejects out-of-scope commits before merge, keeps the branch, and retries on the same worktree', async () => {
+      isolatedGitTask()
+      await start()
+      const label = path.basename(service.get(taskId).repos[0]!.worktreePath!)
+      const work = await scoped(id(2), 'Only touch a.txt', [`${label}/a.txt`])
+      await releaseLeader()
+      await waitFor(() => current().works[0]?.state === 'running')
+      const running = current().works[0]!
+      change(running, 'outside.txt', 'not allowed\n')
+      complete(workSession(running), 'finished with an out-of-scope file')
+      await waitFor(() => current().works[0]?.state === 'failed')
+      const failed = current().works[0]!
+      expect(failed.error).toContain('超出了派发 scope')
+      expect(failed.merge).toMatchObject({ state: 'rejected' })
+      expect(() => readFileSync(path.join(service.get(taskId).repos[0]!.worktreePath!, 'outside.txt'))).toThrow()
+      const retry = await squads.dispatch(leaderId(), id(2), 'Only touch a.txt, remove the other file', 'develop', work.id)
+      expect(retry.worktree).toEqual(failed.worktree)
+      expect(retry.scope).toEqual(failed.scope)
+      expect(retry.merge).toBeUndefined()
+      await waitFor(() => chats.get(leaderId()).chat?.turn === 'running')
+      complete(chats.get(leaderId()).sessionId!, 'retried the failed work')
+      await waitFor(() => current().works.find((each) => each.id === retry.id)?.state === 'running')
+      const retried = current().works.find((each) => each.id === retry.id)!
+      expect(chats.get(retried.conversationId!).projectPaths).toEqual(retried.worktree!.repos.map((repo) => repo.dir))
+      const retriedDir = retried.worktree!.repos[0]!.dir
+      rmSync(path.join(retriedDir, 'outside.txt'))
+      execFileSync('git', ['-C', retriedDir, 'add', '-A'])
+      execFileSync('git', ['-C', retriedDir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'remove out-of-scope file'])
+      change(retried, 'a.txt', 'fixed scope\n')
+      complete(workSession(retried), 'fixed scope')
+      await waitFor(() => current().works.find((each) => each.id === retry.id)?.state === 'completed')
+      expect(readFileSync(path.join(service.get(taskId).repos[0]!.worktreePath!, 'a.txt'), 'utf8')).toBe('fixed scope\n')
+    }, 15_000)
+
+    it('rolls the task back when the post-merge project check fails, while keeping the worker branch', async () => {
+      isolatedGitTask()
+      await start()
+      const label = path.basename(service.get(taskId).repos[0]!.worktreePath!)
+      await scoped(id(2), 'Implement A', [`${label}/a.txt`])
+      await releaseLeader()
+      await waitFor(() => current().works[0]?.state === 'running')
+      const running = current().works[0]!
+      change(running, 'a.txt', 'from A\n')
+      let checks = 0
+      service.setWorktreeSetup({
+        requireTrusted: async () => [],
+        setUp: async () => [],
+        check: async () => {
+          checks += 1
+          expect(current().works[0]?.merge).toMatchObject({ state: 'pending', before: expect.any(Object) })
+          return ['tests failed after merge']
+        }
+      })
+      complete(workSession(running), 'A finished')
+      await waitFor(() => current().works[0]?.state === 'failed')
+      const failed = current().works[0]!
+      expect(checks).toBe(1)
+      expect(failed.error).toContain('项目检查未通过')
+      expect(failed.error).toContain('tests failed after merge')
+      expect(failed.merge).toMatchObject({ state: 'rejected' })
+      expect(() => readFileSync(path.join(service.get(taskId).repos[0]!.worktreePath!, 'a.txt'))).toThrow()
+      expect(execFileSync('git', ['--no-optional-locks', '-C', isolatedGitTaskPath(), 'show', `${running.worktree!.branch}:a.txt`], { encoding: 'utf8' })).toBe('from A\n')
+    })
+
+    it('integrates a scoped work across every writable repository of the task', async () => {
+      const repos = ['api', 'web'].map((name) => {
+        const repo = path.join(root, name); mkdirSync(repo); writeFileSync(path.join(repo, 'base.txt'), `${name}\n`)
+        execFileSync('git', ['init', '-q', '-b', 'main', repo])
+        execFileSync('git', ['-C', repo, 'add', 'base.txt'])
+        execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'])
+        return repo
+      })
+      service.update({ id: taskId, repos })
+      await start()
+      const task = service.get(taskId)
+      const labels = task.repos.map((repo) => path.basename(repo.worktreePath!))
+      const work = await scoped(id(2), 'Change both repositories', [`${labels[0]}/api.txt`, `${labels[1]}/web.txt`])
+      await releaseLeader()
+      await waitFor(() => current().works[0]?.state === 'running')
+      const running = current().works[0]!
+      expect(running.worktree?.repos).toHaveLength(2)
+      expect(new Set(running.worktree?.repos.map((repo) => repo.dir)).size).toBe(2)
+      change(running, 'api.txt', 'api change\n', 0)
+      change(running, 'web.txt', 'web change\n', 1)
+      complete(workSession(running), 'both changed')
+      await waitFor(() => current().works.find((each) => each.id === work.id)?.state === 'completed')
+      const integrated = service.get(taskId).repos
+      expect(readFileSync(path.join(integrated[0]!.worktreePath!, 'api.txt'), 'utf8')).toBe('api change\n')
+      expect(readFileSync(path.join(integrated[1]!.worktreePath!, 'web.txt'), 'utf8')).toBe('web change\n')
+    })
+
+    function isolatedGitTaskPath(): string {
+      return service.get(taskId).repos[0]!.path
+    }
+  })
 })

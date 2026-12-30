@@ -20,6 +20,7 @@ describe('squad MCP', () => {
     expect(JSON.stringify(list)).toContain('antumi_squad_dispatch')
     expect(squadToolsOverCore(withCore, id(9), run).map((tool) => tool.spec.name)).toEqual(['antumi_squad_roster'])
     const dispatch = tools.find((tool) => tool.spec.name === 'antumi_squad_dispatch')!
+    expect(JSON.stringify(dispatch.spec.inputSchema)).toContain('scope')
     expect((await dispatch.run({ memberId: 'not-an-id' })).isError).toBe(true)
   })
 })

@@ -10,6 +10,7 @@ import { detectRefusal, REFUSAL_REROUTE_MARK } from './refusal-detect'
 import { squadLeaderPrompt, squadMemberBrief, squadMemberPrompt, squadPlanBrief } from './squad-prompt'
 import { SquadStore } from './squad-store'
 import { fallbackMemberIds } from './squad-fallback'
+import { effectiveSquadScope, integrateSquadWork, resolveSquadScope, squadScopesOverlap, squadWorktreeMemberNote } from './squad-worktree'
 
 type Events = { squad: (squad: Squad) => void; run: (run: SquadRun) => void; deferSubmit?: (taskId: string) => boolean; workFailed?: (notice: WorkFailureNotice) => void }
 type Chats = Pick<ConversationService, 'get' | 'create' | 'continue' | 'send' | 'stop' | 'interrupt' | 'delete' | 'chatPage' | 'endedWithUnfinishedTurn' | 'messages' | 'planForTransfer' | 'validateStartOptions' | 'startModesFor' | 'capacityAvailable' | 'agentCapacity' | 'followSquadLeaderModel' | 'turnOver' | 'steerUnsettled' | 'followSquadMode' | 'sentRef' | 'setOption' | 'allowsBypass' | 'writePromptBrief'>
@@ -70,7 +71,7 @@ export class SquadService {
   // runs on holds, and how many it has. Dispatching past them queues work it cannot see waiting.
   private capacityBrief(agent: AgentKind): string {
     const { used, limit } = this.chats.agentCapacity(agent)
-    return `\n容量：${agent} 最多 ${limit} 个 session，现在占着 ${used} 个（含你自己）。空闲的槽位就是你能同时开的工作数，派超了只是排队。`
+    return `\n容量：${agent} 最多 ${limit} 个 session，现在占着 ${used} 个（含你自己）。空闲槽位是并发上限；带 scope 且范围不重叠的开发工作同时启动，范围重叠或没传 scope 的只排队，同一成员一次只做一项开发工作。`
   }
   async close(): Promise<void> {
     this.closed = true
@@ -330,7 +331,7 @@ export class SquadService {
     if (!run || run.leaderConversationId !== conversationId || run.state !== 'running' || this.tasks.get(run.taskId).status !== 'running') throw new Rejection('squad-not-leader')
     return run
   }
-  async dispatch(conversationId: string, memberId: string, instruction: string, capability: SquadWork['capability'], retryOf?: string, splitOf?: string): Promise<SquadWork> {
+  async dispatch(conversationId: string, memberId: string, instruction: string, capability: SquadWork['capability'], retryOf?: string, splitOf?: string, scope?: readonly string[]): Promise<SquadWork> {
     const current = this.forLeader(conversationId)
     return this.serially(current.id, async () => {
       const run = this.forLeader(conversationId)
@@ -356,6 +357,16 @@ export class SquadService {
       if (retryOf && !this.retryableWork(run, retryOf)) {
         throw new Rejection('squad-work-not-retryable', '只能重试失败或已取消的工作；派新工作时不要传 retryOf，直接重新派单')
       }
+      const previous = retryOf ? run.works.find((each) => each.id === retryOf) : undefined
+      const scopeCarrier = previous ?? (splitOf ? run.works.find((each) => each.id === splitOf) : undefined)
+      let resolvedScope: string[] | undefined
+      if (scope !== undefined) {
+        if (capability !== 'develop') throw new Rejection('invalid-params', 'scope 只适用于需要修改文件的 develop 工作')
+        resolvedScope = await resolveSquadScope(scope, this.tasks.get(run.taskId))
+      } else if (scopeCarrier?.scope?.length) {
+        resolvedScope = scopeCarrier.scope
+      }
+      const inheritedWorktree = retryOf && previous?.worktree ? previous.worktree : undefined
       let split: Pick<SquadWork, 'splitOf' | 'refusalRound' | 'refusalRootId'> | null = null
       if (splitOf) {
         const parent = run.works.find((each) => each.id === splitOf)
@@ -372,7 +383,11 @@ export class SquadService {
       }
       if (retryOf) this.retireRetry(run, retryOf)
       const at = Date.now()
-      const work: SquadWork = { id: randomUUID(), memberId, instruction, capability, retryOf, ...(split ?? {}), conversationId: null, state: 'queued', result: null, error: null, delivered: false, createdAt: at, updatedAt: at }
+      const work: SquadWork = {
+        id: randomUUID(), memberId, instruction, capability, retryOf, ...(split ?? {}), conversationId: null, state: 'queued', result: null, error: null, delivered: false, createdAt: at, updatedAt: at,
+        ...(resolvedScope?.length ? { scope: resolvedScope } : {}),
+        ...(inheritedWorktree ? { worktree: inheritedWorktree } : {})
+      }
       // A split replaces the refused work without pretending it succeeded: keep its error for the
       // record, mark it cancelled so the run can finish, and leave further split siblings possible.
       const works = split
@@ -436,7 +451,7 @@ export class SquadService {
       const member = run.squad.members.find((each) => each.id === target?.memberId)
       const work = this.retireRetry(run, workId)
       const at = Date.now()
-      this.announce(this.store.patchRun(id, { works: [...this.store.run(id).works, { ...work, id: randomUUID(), retryOf: work.id, conversationId: null, state: 'queued', result: null, error: null, delivered: false, createdAt: at, updatedAt: at }] }))
+      this.announce(this.store.patchRun(id, { works: [...this.store.run(id).works, { ...work, id: randomUUID(), retryOf: work.id, conversationId: null, state: 'queued', result: null, error: null, delivered: false, createdAt: at, updatedAt: at, merge: undefined }] }))
       this.tick()
       return this.store.run(id)
     })
@@ -795,12 +810,16 @@ export class SquadService {
   }
 
   private async memberPrompt(task: Task, member: Member, work: SquadWork, run: SquadRun): Promise<{ text: string; readable: string[] }> {
-    const context = await this.tasks.squadContext(task.id)
+    const repos = work.worktree?.repos ?? []
+    const dirs = work.worktree ? task.repos.map((repo) => repo.reference ? repo.path : repos.find((each) => each.path === repo.path)?.dir ?? repo.worktreePath ?? repo.path) : undefined
+    const branches = work.worktree ? task.repos.map((repo) => repo.reference ? null : repos.some((each) => each.path === repo.path) ? work.worktree!.branch : null) : undefined
+    const context = await this.tasks.squadContext(task.id, dirs, branches)
     const document = squadMemberBrief(work, context.text)
     const brief = await this.chats.writePromptBrief(task.id, `member-${this.memberBriefRoot(run, work)}`, document)
+    const note = squadWorktreeMemberNote(work)
     return {
-      text: squadMemberPrompt(task, member, work, brief),
-      readable: brief.path ? [...context.readable, brief.path] : context.readable
+      text: [squadMemberPrompt(task, member, work, brief), note.text].filter(Boolean).join('\n\n'),
+      readable: [...context.readable, ...(brief.path ? [brief.path] : [])]
     }
   }
 
@@ -849,7 +868,22 @@ export class SquadService {
         const stopped = left.length ? `（成员会话结束时，已停止后台工作：${left.join('；')}）` : null
         const text = [stopped, result].filter(Boolean).join('\n\n') || null
         if (ended.state === 'completed' && result) {
-          this.announce(this.store.patchWork(id, work.id, { state: 'completed', result: text, error: null }))
+          if (work.worktree) {
+            const pendingBefore = work.merge?.state === 'pending' ? work.merge.before : undefined
+            this.announce(this.store.patchWork(id, work.id, { merge: { state: 'pending', ...(pendingBefore ? { before: pendingBefore } : {}) } }))
+            const integrated = await this.integrateWork(run, work)
+            if (!integrated.ok) {
+              this.failWork(run, work, integrated.detail, text)
+              this.announce(this.store.patchWork(id, work.id, { merge: { state: 'rejected', detail: integrated.detail } }))
+              continue
+            }
+            this.announce(this.store.patchWork(id, work.id, {
+              state: 'completed', result: `${text}\n\n（${integrated.detail}）`, error: null,
+              merge: { state: 'merged', detail: integrated.detail }
+            }))
+          } else {
+            this.announce(this.store.patchWork(id, work.id, { state: 'completed', result: text, error: null }))
+          }
         } else {
           // An interrupt can also be the last turn recorded when the process disappears.
           const cancelled = ended.state === 'interrupted' && (conversation.sessionId !== null || conversation.lastExit?.code === null)
@@ -976,20 +1010,41 @@ export class SquadService {
       return
     }
     if (leader?.sessionId) await this.chats.stop(leader.id)
-    for (const work of this.store.run(id).works.filter((each) => each.state === 'queued')) {
+    for (const queued of this.store.run(id).works.filter((each) => each.state === 'queued')) {
       run = this.store.run(id)
-      if (run.works.some((each) => squadWorkActive(each) && (each.memberId === work.memberId || (work.capability === 'develop' && each.capability === 'develop')))) continue
+      let work = queued
+      const task = this.tasks.get(run.taskId)
+      if (run.works.some((each) => squadWorkActive(each) && each.memberId === work.memberId)) continue
+      if (work.capability === 'develop') {
+        const scope = effectiveSquadScope(work, task)
+        if (run.works.some((each) => squadWorkActive(each) && each.capability === 'develop'
+          && squadScopesOverlap(scope, effectiveSquadScope(each, task)))) continue
+      }
       const member = run.squad.members.find((each) => each.id === work.memberId)!
       if (!this.chats.capacityAvailable(member.agent)) continue
       const conversationId = randomUUID()
       this.announce(this.store.patchWork(id, work.id, { conversationId, state: 'starting' }))
       try {
         this.memberAllowed(member)
-        const task = this.tasks.get(run.taskId)
-        const prepared = await this.memberPrompt(task, member, work, run)
-        await this.chats.create(member.agent, task.repos.flatMap((repo) => repo.reference ? [] : [repo.worktreePath ?? repo.path]), run.allowBypass,
+        let freshWorktree = false
+        if (work.capability === 'develop' && work.scope?.length && !work.worktree) {
+          const worktree = await this.tasks.prepareSquadWorktrees(conversationId, run.taskId)
+          work = { ...work, worktree }
+          this.announce(this.store.patchWork(id, work.id, { worktree }))
+          freshWorktree = true
+        }
+        const workspacePaths = work.worktree ? work.worktree.repos.map((repo) => repo.dir) : task.repos.flatMap((repo) => repo.reference ? [] : [repo.worktreePath ?? repo.path])
+        await this.chats.create(member.agent, workspacePaths, run.allowBypass,
           { permissionMode: squadWorkMode(run, member, work.capability), model: member.model ?? undefined, effort: member.effort ?? undefined, modelProvider: providerOf(member), profile: member.profile, deferStart: true },
           null, conversationId, null, { runId: id, readOnly: work.capability === 'readOnly', referencePaths: task.repos.flatMap((repo) => repo.reference ? [repo.path] : []) })
+        if (work.worktree && freshWorktree) {
+          const failures = await this.tasks.setUpSquadWorktrees(conversationId, run.taskId, work.worktree)
+          if (failures.length) {
+            work = { ...work, worktree: { ...work.worktree, setupFailures: failures } }
+            this.announce(this.store.patchWork(id, work.id, { worktree: work.worktree }))
+          }
+        }
+        const prepared = await this.memberPrompt(task, member, work, run)
         await this.chats.continue(conversationId, run.allowBypass, prepared.readable)
         await this.chats.send(conversationId, prepared.text, [], false, false, refOf(work))
         const conversation = this.chats.get(conversationId)
@@ -1003,6 +1058,16 @@ export class SquadService {
       }
     }
     this.tasks.setSquadWaiting(run.taskId, this.awaiting(run.taskId))
+  }
+  private async integrateWork(run: SquadRun, work: SquadWork): Promise<{ ok: boolean; detail: string }> {
+    try {
+      await this.tasks.guardSquadGit(run.taskId)
+      return await integrateSquadWork(work, () => this.tasks.checkSquadWorktrees(work.conversationId!, run.taskId), (before) => {
+        this.announce(this.store.patchWork(run.id, work.id, { merge: { state: 'pending', before } }))
+      })
+    } catch (error) {
+      return { ok: false, detail: `无法合并到任务主线：${failure(error)}` }
+    }
   }
   private failWork(run: SquadRun, work: SquadWork, error: string, result: string | null = null, cancelled = false, reason?: WorkFailureReason): void {
     this.announce(this.store.patchWork(run.id, work.id, { state: 'failed', error, result }))

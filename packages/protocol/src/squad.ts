@@ -92,6 +92,22 @@ export const SquadWork = z.object({
   splitOf: z.string().uuid().nullable().optional(),
   refusalRound: z.number().int().min(0).max(3).nullable().optional(),
   refusalRootId: z.string().uuid().nullable().optional(),
+  // Writable paths claimed by a develop work, in task-worktree coordinates. Absent keeps the old
+  // shared-workspace path. Present gives the work its own branch/worktree and lets non-overlapping
+  // claims run at the same time.
+  scope: z.array(z.string()).max(64).optional(),
+  worktree: z.object({
+    branch: z.string(),
+    repos: z.array(z.object({ path: z.string(), source: z.string(), dir: z.string(), base: z.string() })).min(1),
+    setupFailures: z.array(z.string()).optional()
+  }).optional(),
+  // Filled by the serial integration queue after the member's turn ends.
+  merge: z.object({
+    state: z.enum(['pending', 'merged', 'rejected']), detail: z.string().optional(),
+    // The task's branch heads before this work was integrated, kept so a restart or a failed check
+    // can roll back to the exact commits rather than to a partially merged tree.
+    before: z.record(z.string(), z.string()).optional()
+  }).optional(),
   // The leader judged a content-policy refusal correct and took the piece itself: its member did not
   // do it, the leader will once the rest has been delivered, and it is closed so the run can finish
   // without waiting on that member. Absent from runs before, whose refusals always went on to a split.

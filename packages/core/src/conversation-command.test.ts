@@ -155,8 +155,14 @@ describe('chatCommand', () => {
     // One --settings: a second would replace it. Both keys, as a settings.json env block undoes either alone.
     expect(claude.args.filter((arg) => arg === '--settings')).toHaveLength(1)
     expect(settings(claude.args)).toEqual(off)
-    // Nothing through the process environment but the file checkpoints, so an account's or a provider's is as it was.
-    const checkpoints = { CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' }
+    // Only Antumi's own process gets these long-task limits and checkpoints; the user's settings
+    // and other agents are not changed.
+    const checkpoints = {
+      CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true',
+      CLAUDE_STREAM_IDLE_TIMEOUT_MS: '1800000',
+      API_TIMEOUT_MS: '1800000',
+      CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000'
+    }
     expect(claude.env).toEqual(checkpoints)
     const account = { id: 'work', env: { CLAUDE_CONFIG_DIR: '/accounts/work' } }
     expect(chatCommand('claude', 's', false, null, [], { nativeMemory: 'off', account }).env).toEqual({ ...account.env, ...checkpoints })

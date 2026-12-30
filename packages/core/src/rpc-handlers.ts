@@ -801,7 +801,7 @@ export function createRpcHandlers(
     'squads.setMemberModel': ({ id, memberId, model, effort }) => squadService().setMemberModel(id, memberId, { model, effort }),
     'squads.retry': ({ id, workId }) => squadService().retry(id, workId),
     'squads.roster': ({ id }) => squadService().roster(id),
-    'squads.dispatch': ({ id, memberId, instruction, capability, retryOf, splitOf }) => squadService().dispatch(id, memberId, instruction, capability, retryOf, splitOf),
+    'squads.dispatch': ({ id, memberId, instruction, capability, retryOf, splitOf, scope }) => squadService().dispatch(id, memberId, instruction, capability, retryOf, splitOf, scope),
     'squads.takeOver': ({ id, workId, reason }) => squadService().takeOver(id, workId, reason),
     'squads.finish': async ({ id, summary, acknowledgeFailures }) => { await squadService().finish(id, summary, acknowledgeFailures); return OK },
     'git.openProject': async ({ path }) => {
