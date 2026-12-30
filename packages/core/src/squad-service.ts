@@ -910,12 +910,22 @@ export class SquadService {
     if (leaderBusy) return
     const undelivered = run.works.filter((work) => !squadWorkOpen(work) && !work.delivered)
     // Every member piece is in and nothing is queued, yet no summary: the leader ended its turn
-    // without finishing. A failed piece it never settled keeps finish refusing forever, and nothing
-    // would wake it again, so the run sat running for good — busy, with nothing happening. Wake the
-    // leader with the blockers and the way to settle each, twice at most, then pause the run for the
-    // user, whose message or stop the paused state takes again.
+    // without finishing. A failed piece it never settled keeps finish refusing forever; a final
+    // result turn that just says "I'll wait" (for a member that already ended and will never come
+    // back) leaves the run waiting with nothing to wake it. Wake the leader with the blockers or
+    // the closed-work reminder, twice at most, then pause the run for the user, whose message or
+    // stop the paused state takes again. A turn that followed a direct user message is left alone:
+    // ending that turn is how the leader asks the user for input.
     const stalled = run.works.filter((work) => work.state === 'failed' && !work.takenOver && !work.dismissed)
-    if (leader && stalled.length && !run.summary && !run.delivery && !undelivered.length && !run.works.some(squadWorkOpen)
+    const lastLeaderTurn = leader ? this.chats.chatPage(leader.id).items.findLast((item) => item.kind === 'turn') : undefined
+    const resultTurn = lastLeaderTurn?.kind === 'turn' && lastLeaderTurn.state === 'completed'
+      && (lastLeaderTurn.id.startsWith('turn:squad-results:') || lastLeaderTurn.id.startsWith('turn:squad-finishing:'))
+    const closedWithoutSummary = Boolean(leader && run.works.length > 0 && resultTurn)
+    // A round-three refusal is about to queue its automatic fallback through an async dispatch.
+    // Until that queued work appears the old leaf is closed, so this is not a genuinely finished run.
+    const refusalRerouteStarting = [...this.refusalFallbackStarting].some((key) => key.startsWith(`${id}:`))
+    if (leader && !refusalRerouteStarting && (stalled.length > 0 || closedWithoutSummary)
+      && !run.summary && !run.delivery && !undelivered.length && !run.works.some(squadWorkOpen)
       && this.queuedCount(leader) === 0 && !this.chats.steerUnsettled(leader.id)) {
       const count = run.finishingNudge ?? 0
       if (count >= 2) {
@@ -924,13 +934,11 @@ export class SquadService {
         return
       }
       const nameOf = (memberId: string) => run.squad.members.find((member) => member.id === memberId)?.name ?? '成员'
-      const lines = stalled.map((work) => `- ${work.id} · ${nameOf(work.memberId)} · ${work.error ?? '工作失败'}`)
-      this.announce(this.store.patchRun(id, {
-        finishingNudge: count + 1,
-        delivery: {
-          id: `squad-finishing:${run.id}:${count + 1}`,
-          workIds: [],
-          text: [
+      const lines = stalled.length
+        ? stalled.map((work) => `- ${work.id} · ${nameOf(work.memberId)} · ${work.error ?? '工作失败'}`)
+        : run.works.map((work) => `- ${work.id} · ${nameOf(work.memberId)} · ${work.state}`)
+      const text = stalled.length
+        ? [
             `所有成员工作都已交付，但还有 ${stalled.length} 项失败工作没有处理，团队还不能收尾：`,
             ...lines,
             '请逐项决定并一次处理完：',
@@ -939,6 +947,18 @@ export class SquadService {
             `3. 确认放弃的：调用 ${SQUAD_TOOL_NAMES.finish} 时传 acknowledgeFailures=[该项 workId…]，并在总结里说明放弃的原因与影响。`,
             '处理完调用 antumi_squad_finish 提交最终交付物。不要只用文字回复而不调用工具；也不要原样重派被拒答的指令。'
           ].join('\n')
+        : [
+            `所有成员工作都已结束，没有排队或正在运行的工作，但团队还没有调用 ${SQUAD_TOOL_NAMES.finish} 提交最终交付物，你也刚刚结束了成员结果或系统提醒的回合：`,
+            ...lines,
+            '如果还有工作没做完（包括成员说“稍后继续”“后台轮询完成后再回传”或还没有落提交）：成员的回合结束后不会再自动回来；请用 antumi_squad_dispatch 新派一项后续工作（completed 工作不能用 retryOf），把剩余要求写清。',
+            `如果所有工作都已完成，请按输出契约组装成果并调用 ${SQUAD_TOOL_NAMES.finish} 提交。不要只回复文字。如果确实需要用户回答，请明确向用户提问；系统最多提醒两次，之后会暂停等待用户。`
+          ].join('\n')
+      this.announce(this.store.patchRun(id, {
+        finishingNudge: count + 1,
+        delivery: {
+          id: `squad-finishing:${run.id}:${count + 1}`,
+          workIds: [],
+          text
         }
       }))
       run = this.store.run(id)

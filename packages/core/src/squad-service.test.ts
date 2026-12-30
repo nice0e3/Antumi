@@ -1053,6 +1053,29 @@ describe('squad execution', () => {
     expect(current().state).toBe('running')
   })
 
+  it('wakes an idle leader when a result turn ends without finishing, then pauses with the work waiting', async () => {
+    await start()
+    const first = await dispatch(id(2))
+    await releaseLeader()
+    complete(workSession(current().works.find((work) => work.id === first.id)!), '两台真机还在跑，后台轮询完成后我会继续回传产物、统计对账、落提交。')
+    await waitFor(() => current().works.find((work) => work.id === first.id)?.delivered === true)
+    // The completed work will never report back again, but the leader decided to wait for it and
+    // only replied with text. Without a reminder this turn leaves the run waiting on nobody.
+    complete(chats.get(leaderId()).sessionId!, '等它回来落提交，然后我再派后续。')
+    await waitFor(() => current().finishingNudge === 1)
+    const nudged = changed.filter((run) => run.delivery?.id.startsWith('squad-finishing:'))
+    expect(nudged.at(-1)?.delivery?.text).toContain('所有成员工作都已结束')
+    expect(nudged.at(-1)?.delivery?.text).toContain('completed 工作不能用 retryOf')
+    expect(nudged.at(-1)?.delivery?.text).toContain('antumi_squad_finish')
+    await waitFor(() => Boolean(chats.get(leaderId()).sessionId))
+    complete(chats.get(leaderId()).sessionId!, '还是等它回来。')
+    await waitFor(() => current().finishingNudge === 2)
+    await waitFor(() => Boolean(chats.get(leaderId()).sessionId))
+    complete(chats.get(leaderId()).sessionId!, '还是等它回来。')
+    await waitFor(() => current().state === 'paused')
+    expect(service.get(taskId).awaitingInput).toBe(true)
+  })
+
   it('accepts multiple split children from one refused work in the same round', async () => {
     await start()
     const root = await dispatch(id(2))

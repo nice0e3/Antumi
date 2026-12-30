@@ -18,6 +18,7 @@ describe('squad member prompt budget', () => {
     expect(prompt).toContain('核对五组语义')
     expect(prompt).toContain('## 任务上下文')
     expect(prompt).toContain('仓库 /repo，只读。')
+    expect(prompt).toContain('回合结束会被系统当作这次工作的最终交付，之后不会自动唤醒你')
     expect(prompt).not.toContain('prompt-briefs')
   })
 
