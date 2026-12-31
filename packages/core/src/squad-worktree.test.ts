@@ -60,6 +60,37 @@ describe('squad scope resolution', () => {
       .toEqual([path.join(harbor, 'private/src/a.ts'), path.join(ui, 'private/src')])
   })
 
+  it('discovers nested Git repositories below a non-Git workspace root and integrates their scoped work', async () => {
+    const { root } = fixture()
+    const workspace = path.join(root, 'workspace')
+    const harbor = path.join(workspace, 'harbor')
+    const ui = path.join(workspace, 'harbor-ui')
+    for (const repo of [harbor, ui]) {
+      mkdirSync(path.join(repo, 'src'), { recursive: true })
+      writeFileSync(path.join(repo, 'src', 'base.txt'), 'base\n')
+      git(repo, 'init', '-q', '-b', 'main')
+      commit(repo, 'base')
+    }
+    writeFileSync(path.join(workspace, 'notes.txt'), 'not a repository\n')
+    const task = { id: '00000000-0000-4000-8000-000000000006', repos: [{ path: workspace, worktreePath: null, branch: null, reference: false }] } as unknown as Task
+    const scope = await resolveSquadScope(['harbor/src/a.txt', 'harbor-ui/src/b.txt'], task)
+    const worktree = await prepareSquadWorktree(task, '00000000-0000-4000-8000-000000000007', path.join(root, 'worktrees', 'umbrella'))
+    expect(worktree.repos.map((repo) => repo.path)).toEqual([harbor, ui])
+    expect(worktree.repos.map((repo) => repo.source)).toEqual([harbor, ui])
+    expect(new Set(worktree.repos.map((repo) => repo.dir)).size).toBe(2)
+    expect(scopeInWorktree(scope, worktree)).toEqual([
+      path.join(worktree.repos[0]!.dir, 'src', 'a.txt'), path.join(worktree.repos[1]!.dir, 'src', 'b.txt')
+    ])
+    expect(scopeInWorktree([workspace], worktree)).toEqual(worktree.repos.map((repo) => repo.dir))
+    writeFileSync(path.join(worktree.repos[0]!.dir, 'src', 'a.txt'), 'from A\n')
+    commit(worktree.repos[0]!.dir, 'from A')
+    writeFileSync(path.join(worktree.repos[1]!.dir, 'src', 'b.txt'), 'from B\n')
+    commit(worktree.repos[1]!.dir, 'from B')
+    expect(await integrateSquadWork({ scope, worktree })).toMatchObject({ ok: true })
+    expect(readFileSync(path.join(harbor, 'src', 'a.txt'), 'utf8')).toBe('from A\n')
+    expect(readFileSync(path.join(ui, 'src', 'b.txt'), 'utf8')).toBe('from B\n')
+  })
+
   it('stops an integration rebase conflict without touching the task branch and keeps the worker branch', async () => {
     const { root } = fixture()
     const repo = path.join(root, 'conflict')

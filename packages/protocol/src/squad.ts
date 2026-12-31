@@ -96,6 +96,9 @@ export const SquadWork = z.object({
   // shared-workspace path. Present gives the work its own branch/worktree and lets non-overlapping
   // claims run at the same time.
   scope: z.array(z.string()).max(64).optional(),
+  // A scoped developer's private worktrees. In an umbrella workspace (a plain directory that holds
+  // several Git repositories) each entry is one discovered Git child root: its `path` and `source`
+  // are that child's original path, not the umbrella root.
   worktree: z.object({
     branch: z.string(),
     repos: z.array(z.object({ path: z.string(), source: z.string(), dir: z.string(), base: z.string() })).min(1),

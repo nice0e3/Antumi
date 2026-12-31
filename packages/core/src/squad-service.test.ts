@@ -2071,6 +2071,19 @@ describe('squad execution', () => {
       service.update({ id: taskId, repos: [repo] })
       return repo
     }
+    function umbrellaGitTask() {
+      const workspace = path.join(root, 'umbrella-workspace')
+      for (const name of ['harbor', 'harbor-ui']) {
+        const repo = path.join(workspace, name)
+        mkdirSync(path.join(repo, 'src'), { recursive: true })
+        writeFileSync(path.join(repo, 'src', 'base.txt'), 'base\n')
+        execFileSync('git', ['init', '-q', '-b', 'main', repo])
+        execFileSync('git', ['-C', repo, 'add', '-A'])
+        execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'])
+      }
+      service.update({ id: taskId, repos: [workspace] })
+      return { workspace, harbor: path.join(workspace, 'harbor'), ui: path.join(workspace, 'harbor-ui') }
+    }
     async function scoped(memberId: string, body: string, scope: string[]) {
       return squads.dispatch(leaderId(), memberId, body, 'develop', undefined, undefined, scope)
     }
@@ -2106,6 +2119,40 @@ describe('squad execution', () => {
       expect(current().works.find((work) => work.id === b.id)?.merge).toMatchObject({ state: 'merged' })
       expect(current().works.find((work) => work.id === b.id)?.result).toContain('rebase 到任务主线')
       expect(repo).toContain('isolated-project')
+    })
+
+    it('discovers Git repositories under a non-Git workspace root and gives scoped work private worktrees for each', async () => {
+      const { harbor, ui } = umbrellaGitTask()
+      await start()
+      const a = await scoped(id(2), 'Change harbor', ['harbor/src/a.txt'])
+      const b = await scoped(id(3), 'Change harbor-ui', ['harbor-ui/src/b.txt'])
+      await releaseLeader()
+      await waitFor(() => current().works.filter((work) => work.state === 'running').length === 2)
+      const workA = current().works.find((work) => work.id === a.id)!
+      const workB = current().works.find((work) => work.id === b.id)!
+      expect(workA.worktree?.repos.map((repo) => repo.source)).toEqual([harbor, ui])
+      expect(workB.worktree?.repos.map((repo) => repo.source)).toEqual([harbor, ui])
+      expect(new Set([...workA.worktree!.repos, ...workB.worktree!.repos].map((repo) => repo.dir)).size).toBe(4)
+      const promptA = chats.messages(workA.conversationId!).find((message) => message.role === 'user')?.text ?? ''
+      expect(chats.get(workA.conversationId!).projectPaths).toEqual(workA.worktree!.repos.map((repo) => repo.dir))
+      expect(promptA).toContain(workA.worktree!.repos[0]!.dir)
+      expect(promptA).toContain(workA.worktree!.repos[1]!.dir)
+      expect(promptA).toContain('本任务涉及多个项目')
+      let checkPaths: string[] = []
+      service.setWorktreeSetup({
+        requireTrusted: async () => [],
+        setUp: async () => [],
+        check: async (_conversationId, repos) => { checkPaths = repos.map((repo) => repo.path); return [] }
+      })
+      change(workA, 'src/a.txt', 'from A\n', 0)
+      change(workB, 'src/b.txt', 'from B\n', 1)
+      complete(workSession(workA), 'A finished')
+      await waitFor(() => current().works.find((work) => work.id === a.id)?.state === 'completed')
+      complete(workSession(workB), 'B finished')
+      await waitFor(() => current().works.find((work) => work.id === b.id)?.state === 'completed')
+      expect(readFileSync(path.join(harbor, 'src', 'a.txt'), 'utf8')).toBe('from A\n')
+      expect(readFileSync(path.join(ui, 'src', 'b.txt'), 'utf8')).toBe('from B\n')
+      expect(checkPaths).toEqual([harbor, ui])
     })
 
     it('queues an overlapping scope until the active developer has integrated', async () => {

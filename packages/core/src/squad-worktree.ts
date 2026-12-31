@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { readdir, stat } from 'node:fs/promises'
 import { shortTaskId, type SquadWork, type Task } from '@antumi/protocol'
 import { countStatusEntries } from './delegation-worktree'
 import { overlapping, resolveDelegationScope, within } from './delegation-scope'
@@ -28,6 +29,26 @@ const show = (error: unknown, dir: string): string => {
 
 const writableRepos = (task: Task) => task.repos.filter((repo) => !repo.reference)
 const writableDirs = (task: Task) => writableRepos(task).map((repo) => path.resolve(repo.worktreePath ?? repo.path))
+
+// A task can point at a plain workspace directory that holds several Git repositories (for
+// example one parent folder for a Rust beacon and its web UI). Only direct children are
+// discovered: an unrelated repository deeper in a tree or an application bundle is not part of
+// this task, and walking whole installed applications would be both slow and surprising.
+async function childGitRepos(root: string): Promise<string[]> {
+  let entries
+  try { entries = await readdir(root, { withFileTypes: true }) } catch { return [] }
+  const found: string[] = []
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue
+    const child = path.join(root, entry.name)
+    try {
+      const marker = await stat(path.join(child, '.git'))
+      if (!marker.isDirectory() && !marker.isFile()) continue
+      if (path.resolve(await git(child, ['rev-parse', '--show-toplevel'])) === path.resolve(child)) found.push(child)
+    } catch { /* not a readable Git repository */ }
+  }
+  return found.sort()
+}
 
 // A scope entry names a writable path in the task's repository. A relative path without a repo
 // prefix is under the first writable repo, as in delegation scope. Multi-repo tasks can name the
@@ -77,9 +98,20 @@ export function squadScopesOverlap(left: readonly string[], right: readonly stri
 export async function prepareSquadWorktree(task: Task, conversationId: string, worktreesRoot: string): Promise<SquadWorktree> {
   const repos = writableRepos(task)
   if (!repos.length) throw new Rejection('squad-worktree-no-repo', '任务没有可写的 Git 项目，不能创建隔离 worktree')
-  const sources = repos.map((repo) => path.resolve(repo.worktreePath ?? repo.path))
+  const sources: Array<{ path: string; source: string }> = []
+  for (const repo of repos) {
+    const source = path.resolve(repo.worktreePath ?? repo.path)
+    try {
+      await git(source, ['rev-parse', '--show-toplevel'])
+      sources.push({ path: repo.path, source })
+    } catch (error) {
+      const nested = await childGitRepos(source)
+      if (!nested.length) throw new Rejection('squad-worktree-no-git', `${source} 不能作为 Git 工作区使用：${show(error, source)}`)
+      for (const child of nested) sources.push({ path: child, source: child })
+    }
+  }
   const heads: string[] = []
-  for (const source of sources) {
+  for (const { source } of sources) {
     try {
       await git(source, ['rev-parse', '--show-toplevel'])
       const dirty = countStatusEntries(await gitRaw(source, ['status', '--porcelain=v2', '-z', '--untracked-files=no']))
@@ -90,10 +122,10 @@ export async function prepareSquadWorktree(task: Task, conversationId: string, w
       throw new Rejection('squad-worktree-no-git', `${source} 不能作为 Git 工作区使用：${show(error, source)}`)
     }
   }
-  const made = await prepareConversationWorktrees(conversationId, sources, worktreesRoot)
+  const made = await prepareConversationWorktrees(conversationId, sources.map((each) => each.source), worktreesRoot)
   const placed: Repo[] = []
-  for (const [index, repo] of repos.entries()) {
-    const source = sources[index]!
+  for (const [index, repo] of sources.entries()) {
+    const source = repo.source
     const worktree = made[index]!
     // A worktree found rather than created (a start retried after a restart) is at its branch's
     // actual merge point, not necessarily at what the task branch is now.
@@ -106,12 +138,23 @@ export async function prepareSquadWorktree(task: Task, conversationId: string, w
 // Where a scope claim lives inside a member's own worktree. Used in its prompt and to display the
 // paths that the integration check will allow.
 export function scopeInWorktree(scope: readonly string[], worktree: SquadWorktree): string[] {
-  return scope.flatMap((claim) => {
-    const repo = worktree.repos.find((each) => within(each.source, claim))
-    if (!repo) return []
-    const relative = path.relative(repo.source, claim)
-    return [relative ? path.join(repo.dir, relative) : repo.dir]
-  })
+  const allowed: string[] = []
+  const seen = new Set<string>()
+  for (const claim of scope) {
+    for (const repo of worktree.repos) {
+      // A claim of the umbrella workspace (or one of its ordinary directories) covers every Git
+      // repository beneath it; a claim inside a repository keeps its path relative to that repo.
+      let dir: string | null = null
+      if (within(repo.source, claim)) {
+        const relative = path.relative(repo.source, claim)
+        dir = relative ? path.join(repo.dir, relative) : repo.dir
+      } else if (within(claim, repo.source)) {
+        dir = repo.dir
+      }
+      if (dir && !seen.has(dir)) { seen.add(dir); allowed.push(dir) }
+    }
+  }
+  return allowed
 }
 
 export type SquadWorktreeMemberNote = { allowed: string[]; text: string }
@@ -160,8 +203,13 @@ export async function inspectSquadWork(work: Pick<SquadWork, 'scope' | 'worktree
       if (commits > 0) {
         const changed = (await gitRaw(repo.dir, ['diff', '--name-only', '--no-renames', '-z', `${base}..HEAD`]))
           .split('\0').filter(Boolean).map((file) => file.replaceAll('\\', '/'))
-        const claims = (work.scope ?? []).filter((claim) => within(repo.source, claim))
-          .map((claim) => path.relative(repo.source, claim).replaceAll('\\', '/'))
+        const claims = (work.scope ?? []).flatMap((claim) => {
+          if (within(repo.source, claim)) return [path.relative(repo.source, claim).replaceAll('\\', '/')]
+          // A scope over the umbrella workspace (or a directory above a nested repository) covers
+          // the whole repository, as an empty relative claim does for a single-repository task.
+          if (within(claim, repo.source)) return ['']
+          return []
+        })
         const disallowed = changed.filter((file) => !claims.some((claim) => claim === '' || file === claim || file.startsWith(`${claim}/`)))
         if (disallowed.length) {
           return { ok: false, detail: `改动超出了派发 scope：${disallowed.slice(0, 12).join('、')}${disallowed.length > 12 ? ` 等 ${disallowed.length} 个文件` : ''}。请撤回范围外的改动后再完成。` }

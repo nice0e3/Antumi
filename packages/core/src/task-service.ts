@@ -68,7 +68,7 @@ import { fileDiff, repoChanges } from './task-changes'
 import type { TaskPatch, TaskStore } from './task-store'
 import type { TrustedSetup } from './project-config'
 import type { WorktreeSetup } from './worktree-setup'
-import { gitTopLevel, normalizeRepoPath, prepareRefineWorkspace, prepareWorkspace, projectHead, removePlanningCheckouts, restartBranches, startOptions, withKnownWorktrees } from './workspace'
+import { gitTopLevel, normalizeRepoPath, prepareRefineWorkspace, prepareWorkspace, projectHead, removePlanningCheckouts, restartBranches, startOptions, withKnownWorktrees, type WorkspaceEntry } from './workspace'
 import { prepareSquadWorktree, type SquadWorktree } from './squad-worktree'
 import { worktreeRoots, type WorktreeRoots, type WorktreeRootsInput } from './worktree-roots'
 import { FREED_ATTACHMENT_GRACE_MS, type AttachmentSweeper } from './attachment-sweep'
@@ -420,15 +420,20 @@ export class TaskService {
     return made.length ? this.setup.setUp(conversationId, made, setups) : []
   }
 
-  async checkSquadWorktrees(conversationId: string, id: string): Promise<string[] | null> {
+  async checkSquadWorktrees(conversationId: string, id: string, worktree?: Pick<SquadWorktree, 'repos'>): Promise<string[] | null> {
     if (!this.setup) return null
     const task = this.get(id)
-    return this.setup.check(conversationId, task.repos.map((repo) => ({ path: repo.path, dir: repo.worktreePath ?? repo.path })))
+    const repos = worktree
+      ? worktree.repos.map((repo) => ({ path: repo.path, dir: repo.dir }))
+      : task.repos.map((repo) => ({ path: repo.path, dir: repo.worktreePath ?? repo.path }))
+    return this.setup.check(conversationId, repos)
   }
 
-  async guardSquadGit(id: string): Promise<void> {
+  async guardSquadGit(id: string, worktree?: Pick<SquadWorktree, 'repos'>): Promise<void> {
     const task = this.get(id)
-    await this.gitGuard?.(task.repos.flatMap((repo) => [repo.path, ...(repo.worktreePath ? [repo.worktreePath] : [])]))
+    const dirs = task.repos.flatMap((repo) => [repo.path, ...(repo.worktreePath ? [repo.worktreePath] : [])])
+    if (worktree) dirs.push(...worktree.repos.map((repo) => repo.source))
+    await this.gitGuard?.(dirs)
   }
 
   // A task's planning checkouts, under whichever root they went.
@@ -1273,13 +1278,23 @@ export class TaskService {
     }
   }
 
-  async squadContext(id: string, dirs?: readonly string[], branches?: readonly (string | null)[]): Promise<{ text: string; readable: string[] }> {
+  async squadContext(id: string, worktree?: Pick<SquadWorktree, 'branch' | 'repos'>): Promise<{ text: string; readable: string[] }> {
     const task = this.get(id)
-    const entries = task.repos.map((repo, index) => {
-      const dir = dirs?.[index] ?? repo.worktreePath ?? repo.path
-      const branch = dirs?.[index] ? branches?.[index] ?? null : repo.branch
-      return { name: path.basename(repo.path), source: repo.path, dir, branch, base: null, startRef: repo.startRef, start: repo.start, topLevel: null, created: false, reference: Boolean(repo.reference) }
-    })
+    const entries: WorkspaceEntry[] = worktree
+      ? [
+          ...worktree.repos.map((repo) => ({
+            name: path.basename(repo.path), source: repo.source, dir: repo.dir, branch: worktree.branch,
+            base: null, startRef: null, start: null, topLevel: null, created: false, reference: false
+          })),
+          ...task.repos.filter((repo) => repo.reference).map((repo) => ({
+            name: path.basename(repo.path), source: repo.path, dir: repo.path, branch: null,
+            base: null, startRef: repo.startRef, start: repo.start, topLevel: null, created: false, reference: true
+          }))
+        ]
+      : task.repos.map((repo) => ({
+          name: path.basename(repo.path), source: repo.path, dir: repo.worktreePath ?? repo.path, branch: repo.branch,
+          base: null, startRef: repo.startRef, start: repo.start, topLevel: null, created: false, reference: Boolean(repo.reference)
+        }))
     const cwd = entries[0]?.dir
     if (!cwd) throw new Rejection('missing-repo')
     const images = await this.images(task)

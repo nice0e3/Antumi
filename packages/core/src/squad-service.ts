@@ -810,10 +810,7 @@ export class SquadService {
   }
 
   private async memberPrompt(task: Task, member: Member, work: SquadWork, run: SquadRun): Promise<{ text: string; readable: string[] }> {
-    const repos = work.worktree?.repos ?? []
-    const dirs = work.worktree ? task.repos.map((repo) => repo.reference ? repo.path : repos.find((each) => each.path === repo.path)?.dir ?? repo.worktreePath ?? repo.path) : undefined
-    const branches = work.worktree ? task.repos.map((repo) => repo.reference ? null : repos.some((each) => each.path === repo.path) ? work.worktree!.branch : null) : undefined
-    const context = await this.tasks.squadContext(task.id, dirs, branches)
+    const context = await this.tasks.squadContext(task.id, work.worktree)
     const document = squadMemberBrief(work, context.text)
     const brief = await this.chats.writePromptBrief(task.id, `member-${this.memberBriefRoot(run, work)}`, document)
     const note = squadWorktreeMemberNote(work)
@@ -1081,8 +1078,8 @@ export class SquadService {
   }
   private async integrateWork(run: SquadRun, work: SquadWork): Promise<{ ok: boolean; detail: string }> {
     try {
-      await this.tasks.guardSquadGit(run.taskId)
-      return await integrateSquadWork(work, () => this.tasks.checkSquadWorktrees(work.conversationId!, run.taskId), (before) => {
+      await this.tasks.guardSquadGit(run.taskId, work.worktree)
+      return await integrateSquadWork(work, () => this.tasks.checkSquadWorktrees(work.conversationId!, run.taskId, work.worktree), (before) => {
         this.announce(this.store.patchWork(run.id, work.id, { merge: { state: 'pending', before } }))
       })
     } catch (error) {
